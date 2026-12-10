@@ -1,5 +1,12 @@
 import { getCommonMeta, mergeMeta } from "@libs/util/meta";
-import { getRootLoader } from "@libs/util/server/root.server";
+import {
+  DEFAULT_SITE_DESCRIPTION,
+  DEFAULT_SITE_TITLE,
+  buildOrganizationJsonLd,
+  buildWebsiteJsonLd,
+  toAbsoluteUrl,
+} from "@libs/util/seo";
+import { getRootLoader, type RootLoaderResponse } from "@libs/util/server/root.server";
 import { useRef } from "react";
 import {
   Links,
@@ -25,21 +32,27 @@ import { useRootLoaderData } from "./hooks/useRootLoaderData";
 import { useI18n } from "./hooks/useI18n";
 
 export const getRootMeta: MetaFunction = ({ data }) => {
-  const title = "Kira Parfum";
-  const description =
-    "Kira Parfum is a luxury fragrance brand that offers a range of high-quality fragrances for men and women.";
-  const ogTitle = title;
-  const ogDescription = description;
-  const ogImage = "";
-  const ogImageAlt = !!ogImage ? `${ogTitle} logo` : undefined;
+  const rootData = data as RootLoaderResponse | undefined;
+  const settings = rootData?.siteDetails?.settings as Record<string, any> | undefined;
+  const origin = rootData?.requestOrigin;
+  const title = DEFAULT_SITE_TITLE;
+  const description = (settings?.description as string)?.trim() || DEFAULT_SITE_DESCRIPTION;
+  const ogImage = toAbsoluteUrl((settings?.og_image as string) || "/logo-dark.svg", origin) || "";
+  const ogImageAlt = ogImage ? `${title}` : undefined;
 
   return [
     { title },
     { name: "description", content: description },
-    { property: "og:title", content: ogTitle },
-    { property: "og:description", content: ogDescription },
+    { name: "robots", content: "index, follow" },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:locale", content: "vi_VN" },
     { property: "og:image", content: ogImage },
     { property: "og:image:alt", content: ogImageAlt },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+    { name: "twitter:image", content: ogImage },
   ];
 };
 
@@ -77,15 +90,20 @@ function App() {
   const { env = {}, siteDetails, requestOrigin } = data || {};
   const configuredUrl = siteDetails?.settings?.storefront_url;
   let canonicalUrl: string | undefined;
+  let siteOrigin = "https://kiraparfums.com";
 
   try {
-    const originUrl = new URL((configuredUrl || requestOrigin || '').trim());
-    if (originUrl.protocol === 'http:' || originUrl.protocol === 'https:') {
+    const originUrl = new URL((configuredUrl || requestOrigin || "").trim());
+    if (originUrl.protocol === "http:" || originUrl.protocol === "https:") {
+      siteOrigin = originUrl.origin;
       canonicalUrl = new URL(location.pathname, originUrl.origin).toString();
     }
   } catch {
     canonicalUrl = undefined;
   }
+
+  const organizationJsonLd = buildOrganizationJsonLd(siteOrigin);
+  const websiteJsonLd = buildWebsiteJsonLd(siteOrigin);
 
   return (
     <RootProviders>
@@ -111,12 +129,18 @@ function App() {
           />
 
           <Links />
-          {siteDetails?.settings?.description && (
-            <meta
-              name="description"
-              content={siteDetails.settings.description}
-            />
-          )}
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(organizationJsonLd),
+            }}
+          />
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(websiteJsonLd),
+            }}
+          />
 
           {/* Meta Pixel Code */}
           <script

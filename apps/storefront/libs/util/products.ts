@@ -3,6 +3,7 @@ import { StoreProduct, StoreProductOption, StoreProductOptionValue, StoreProduct
 import type { MetaFunction } from 'react-router';
 import { UIMatch } from 'react-router';
 import { getCommonMeta, getParentMeta, mergeMeta } from './meta';
+import { DEFAULT_BRAND_NAME, getSafeProductDescription } from './seo';
 import { RootLoaderResponse } from './server/root.server';
 
 /**
@@ -273,17 +274,19 @@ export function getVariantFromSelectedOptions(
 export const getProductMeta: MetaFunction = ({ data, matches }) => {
   const rootMatch = matches[0] as UIMatch<RootLoaderResponse>;
   const region = rootMatch.data?.region;
-  const product = (data as any).product as StoreProduct;
-  const defaultVariant = getCheapestProductVariant(product);
+  const loaderData = data as { product?: StoreProduct; productContent?: { notes?: string } | null } | undefined;
+  const product = loaderData?.product;
+  const defaultVariant = product ? getCheapestProductVariant(product) : undefined;
 
   if (!product) return [];
 
-  const title = product.title;
-  const description = product.description;
+  const title = `${product.title} | Nước Hoa ${DEFAULT_BRAND_NAME}`;
+  const description = getSafeProductDescription(product, loaderData?.productContent?.notes);
   const ogTitle = title;
   const ogDescription = description;
   const ogImage = product.thumbnail || product.images?.[0]?.url;
-  const ogImageAlt = !!ogImage ? `${title} product thumbnail` : undefined;
+  const ogImageAlt = ogImage ? `${product.title} - Nước hoa ${DEFAULT_BRAND_NAME}` : undefined;
+  const finalPrice = defaultVariant ? getVariantFinalPrice(defaultVariant) : undefined;
 
   return [
     { title },
@@ -293,13 +296,20 @@ export const getProductMeta: MetaFunction = ({ data, matches }) => {
     { property: 'og:image', content: ogImage },
     { property: 'og:image:alt', content: ogImageAlt },
     { property: 'og:type', content: 'product' },
-    { property: 'product:price:currency', content: region?.currency_code },
+    { property: 'product:price:currency', content: region?.currency_code?.toUpperCase() },
     {
       property: 'product:price:amount',
-      content: region?.currency_code ? formatPrice(getVariantFinalPrice(defaultVariant), {
-        currency: region.currency_code,
-      }) : '',
+      content:
+        region?.currency_code && typeof finalPrice === 'number'
+          ? formatPrice(finalPrice, {
+              currency: region.currency_code,
+            })
+          : '',
     },
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:title', content: ogTitle },
+    { name: 'twitter:description', content: ogDescription },
+    { name: 'twitter:image', content: ogImage },
   ];
 };
 

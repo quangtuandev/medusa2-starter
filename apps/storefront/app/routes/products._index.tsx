@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { LoaderFunctionArgs, useLoaderData, NavLink } from "react-router";
+import { LoaderFunctionArgs, MetaFunction, useLoaderData, NavLink } from "react-router";
+import { getCommonMeta, getParentMeta, mergeMeta } from "@libs/util/meta";
+import { DEFAULT_BRAND_NAME } from "@libs/util/seo";
 import { useI18n } from "@app/hooks/useI18n";
 import { fetchCollections } from "@libs/util/server/data/collections.server";
 import { fetchProducts } from "@libs/util/server/products.server";
@@ -30,6 +32,21 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return { collectionsWithProducts, slider_cards };
 };
 
+export const meta: MetaFunction<typeof loader> = mergeMeta(getParentMeta, getCommonMeta, () => {
+  const title = `Tất Cả Nước Hoa | ${DEFAULT_BRAND_NAME} – Nước Hoa Niche Việt Nam`;
+  const description =
+    "Khám phá toàn bộ bộ sưu tập nước hoa niche thủ công từ Kira Parfums: Savouring, Icy, Thirsty cùng các mùi hương đặc trưng Matcha Latte, Rice Milk, Phin, Peach Milk Tea.";
+
+  return [
+    { title },
+    { name: "description", content: description },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+  ];
+});
+
 export default function ProductsPage() {
   const { t } = useI18n();
   const { collectionsWithProducts, slider_cards } = useLoaderData<typeof loader>();
@@ -39,6 +56,7 @@ export default function ProductsPage() {
 
   return (
     <div className="min-h-[max(calc(100vh-144px),_900px)] flex flex-col items-center">
+      <h1 className="sr-only">Nước Hoa Kira Parfums – Tất Cả Bộ Sưu Tập</h1>
       {/* Half Fan Slider */}
       <HalfFanSlider
         sliderCards={slider_cards}

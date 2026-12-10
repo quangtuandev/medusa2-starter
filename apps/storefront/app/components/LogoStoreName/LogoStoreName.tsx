@@ -6,12 +6,9 @@ import { Link } from "react-router";
 
 const LogoHeader: FC<
   PropsWithChildren & { primary: boolean | undefined; className: string }
-> = ({ primary, className, ...rest }) =>
-    primary ? (
-      <h1 className={clsx("logo-header", className)} {...rest} />
-    ) : (
-      <h2 className={className} {...rest} />
-    );
+> = ({ primary, className, ...rest }) => (
+  <span className={clsx(primary && "logo-header", className)} {...rest} />
+);
 
 export const LogoStoreName: FC<{ primary?: boolean; className?: string, theme?: 'light' | 'dark' }> = ({
   primary,
@@ -40,7 +37,7 @@ export const LogoStoreName: FC<{ primary?: boolean; className?: string, theme?: 
       >
         <img
           src={logoSrc}
-          alt="Logo"
+          alt="Kira Parfums"
           className="h-full max-h-[32px] xl:max-h-[40px]"
         />
       </LogoHeader>

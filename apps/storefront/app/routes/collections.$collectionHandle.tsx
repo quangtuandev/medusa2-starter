@@ -5,7 +5,10 @@ import { PRODUCTS_SCROLL_TARGET_ID, useScrollToProducts } from "@app/hooks/useSc
 import { fetchCollections } from "@libs/util/server/data/collections.server";
 import { fetchProducts } from "@libs/util/server/products.server";
 import { fetchSliderCards } from "@libs/util/server/slider-cards.server";
-import { LoaderFunctionArgs, redirect, useLoaderData } from "react-router";
+import { LoaderFunctionArgs, MetaFunction, redirect, useLoaderData } from "react-router";
+import { getCommonMeta, getParentMeta, mergeMeta } from "@libs/util/meta";
+import { DEFAULT_BRAND_NAME, buildBreadcrumbJsonLd, truncateMetaDescription } from "@libs/util/seo";
+import { useRootLoaderData } from "@app/hooks/useRootLoaderData";
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const handle = params.collectionHandle as string;
@@ -41,18 +44,53 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
 
 export type ProductCollectionRouteLoader = typeof loader;
 
+export const meta: MetaFunction<ProductCollectionRouteLoader> = mergeMeta(
+  getParentMeta,
+  getCommonMeta,
+  ({ data }) => {
+    const collection = (data as { collection?: { title?: string; metadata?: Record<string, unknown> } } | undefined)?.collection;
+    if (!collection) return [];
+
+    const title = `Bộ Sưu Tập ${collection.title} | Nước Hoa ${DEFAULT_BRAND_NAME}`;
+    const rawDesc = (collection.metadata?.description as string) || "";
+    const description =
+      truncateMetaDescription(rawDesc) ||
+      `Khám phá bộ sưu tập nước hoa ${collection.title} từ ${DEFAULT_BRAND_NAME} – thương hiệu nước hoa niche độc lập Việt Nam.`;
+
+    return [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
+    ];
+  },
+);
+
 export default function ProductCollectionRoute() {
   const data = useLoaderData<ProductCollectionRouteLoader>();
+  const rootData = useRootLoaderData();
 
   if (!data) return null;
 
   const { products, count, limit, offset, collection, slider_cards, collectionHandles } = data;
   const description = (collection.metadata?.description as string) || "";
+  const origin = rootData?.requestOrigin || "https://kiraparfums.com";
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Trang chủ", url: `${origin}/` },
+    { name: "Bộ sưu tập", url: `${origin}/collections` },
+    { name: collection.title, url: `${origin}/collections/${collection.handle}` },
+  ]);
   // Jump to the products when the fan deck opened this collection.
   useScrollToProducts();
 
   return (
     <div className="min-h-[max(calc(100vh-144px),_900px)] flex flex-col items-center w-full">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <HalfFanSlider
         sliderCards={slider_cards}
         activeHandle={collection.handle}
@@ -67,9 +105,9 @@ export default function ProductCollectionRoute() {
             <span className="px-0 xl:pl-[14px] xl:pr-16 bg-white z-10 relative">is</span>
           </p>
           <div className="flex-1 flex items-center justify-center">
-            <span className="inline-block justify-center bg-white z-10 relative lg:pl-16 px-1 text-center font-centuryBook block italic">
+            <h1 className="inline-block justify-center bg-white z-10 relative lg:pl-16 px-1 text-center font-centuryBook block italic font-normal">
               {collection.title}
-            </span>
+            </h1>
             <div className="relative h-10 xl:h-20 w-10 xl:w-20 z-10 top-[-5px] left-[-5px]">
               <img
                 className="animate-rotate-bounce absolute top-0 left-0"

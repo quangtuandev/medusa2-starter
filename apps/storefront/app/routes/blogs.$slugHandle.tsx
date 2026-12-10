@@ -2,7 +2,15 @@ import { Container } from "@app/components/common/container"
 import { getPostBySlug } from "@libs/util/server/posts.server";
 import clsx from "clsx";
 import { Link } from "react-router";
-import { LoaderFunctionArgs, useLoaderData } from "react-router";
+import { LoaderFunctionArgs, MetaFunction, useLoaderData } from "react-router";
+import { getCommonMeta, getParentMeta, mergeMeta } from "@libs/util/meta";
+import {
+  DEFAULT_BRAND_NAME,
+  buildArticleJsonLd,
+  buildBreadcrumbJsonLd,
+  truncateMetaDescription,
+} from "@libs/util/seo";
+import { useRootLoaderData } from "@app/hooks/useRootLoaderData";
 import { useEffect, useState } from "react";
 interface BlogPost {
   id: string;
@@ -29,9 +37,61 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
 
 export type BlogsIndexRouteLoader = typeof loader;
 
+export const meta: MetaFunction<BlogsIndexRouteLoader> = mergeMeta(
+  getParentMeta,
+  getCommonMeta,
+  ({ data }) => {
+    const post = (data as { post?: BlogPost | null } | undefined)?.post;
+    if (!post) {
+      return [{ title: `Không tìm thấy bài viết | ${DEFAULT_BRAND_NAME}` }];
+    }
+
+    const title = `${post.title} | Blog ${DEFAULT_BRAND_NAME}`;
+    const description =
+      truncateMetaDescription(post.description || post.content) ||
+      `Đọc bài viết ${post.title} trên Blog nước hoa ${DEFAULT_BRAND_NAME}.`;
+
+    return [
+      { title },
+      { name: "description", content: description },
+      { property: "og:type", content: "article" },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      ...(post.thumbnail ? [{ property: "og:image", content: post.thumbnail }] : []),
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
+      ...(post.thumbnail ? [{ name: "twitter:image", content: post.thumbnail }] : []),
+    ];
+  },
+);
+
 export default function BlogsIndexRoute() {
   const { post } = useLoaderData<BlogsIndexRouteLoader>();
+  const rootData = useRootLoaderData();
   const [showBackToTop, setShowBackToTop] = useState(false);
+
+  const origin = rootData?.requestOrigin || "https://kiraparfums.com";
+  const postUrl = post ? `${origin}/blogs/${encodeURIComponent(post.slug || post.id)}` : `${origin}/blogs`;
+  const postDescription = post ? truncateMetaDescription(post.description || post.content) : "";
+  const articleJsonLd = post
+    ? buildArticleJsonLd({
+        title: post.title,
+        description: postDescription,
+        url: postUrl,
+        image: post.thumbnail,
+        datePublished: post.created_at,
+        dateModified: post.updated_at,
+        origin,
+      })
+    : null;
+  const breadcrumbJsonLd = post
+    ? buildBreadcrumbJsonLd([
+        { name: "Trang chủ", url: `${origin}/` },
+        { name: "Blog", url: `${origin}/blogs` },
+        { name: post.title, url: postUrl },
+      ])
+    : null;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -48,6 +108,18 @@ export default function BlogsIndexRoute() {
 
   return (
     <section>
+      {articleJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+        />
+      )}
+      {breadcrumbJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        />
+      )}
       <Container className="flex flex-col gap-10 xl:gap-12 pt-6 pb-12">
         {post ? (
           <>

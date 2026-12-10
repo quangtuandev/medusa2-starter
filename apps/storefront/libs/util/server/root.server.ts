@@ -15,6 +15,7 @@ import { getCustomer } from './data/customer.server';
 import { getSelectedRegion, listRegions } from './data/regions.server';
 import { filterAllowedRegions, getRequestCountry } from './geo.server';
 import { fetchProducts } from './products.server';
+import { getStorefrontBaseUrl } from './seo.server';
 
 const fetchHasProducts = async (request: Request) => {
   return await fetchProducts(request, { limit: 1, offset: 999_999 }).then((res) => res.count > 0);
@@ -89,7 +90,7 @@ export const getRootLoader = async ({ request }: LoaderFunctionArgs) => {
       regions: filterAllowedRegions(request.headers, regions),
       region,
       country: getRequestCountry(request.headers),
-      requestOrigin: new URL(request.url).origin,
+      requestOrigin: getStorefrontBaseUrl(request),
       siteDetails: {
         store: {
           name: 'KIRAPARFUMS',

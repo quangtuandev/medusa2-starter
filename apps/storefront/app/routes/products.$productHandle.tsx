@@ -2,6 +2,12 @@ import { ProductReviewSection } from '@app/components/reviews/ProductReviewSecti
 import ProductList from '@app/components/sections/ProductList';
 import { ProductTemplate } from '@app/templates/ProductTemplate';
 import { getMergedProductMeta } from '@libs/util/products';
+import {
+  buildBreadcrumbJsonLd,
+  buildProductJsonLd,
+  getSafeProductDescription,
+} from '@libs/util/seo';
+import { useRootLoaderData } from '@app/hooks/useRootLoaderData';
 import { fetchProductReviews } from '@libs/util/server/data/product-reviews.server';
 import { fetchFeatureFlags } from '@libs/util/server/data/feature-flags.server';
 import { fetchProductContent } from '@libs/util/server/data/product-content.server';
@@ -52,9 +58,33 @@ export const meta: MetaFunction<ProductPageLoaderData> = getMergedProductMeta;
 
 export default function ProductDetailRoute() {
   const { product, productContent } = useLoaderData<ProductPageLoaderData>();
+  const rootData = useRootLoaderData();
   const { t } = useI18n();
+
+  const origin = rootData?.requestOrigin || 'https://kiraparfums.com';
+  const description = getSafeProductDescription(product, productContent?.notes);
+  const productJsonLd = buildProductJsonLd({
+    product,
+    origin,
+    currencyCode: rootData?.region?.currency_code,
+    description,
+  });
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Trang chủ', url: `${origin}/` },
+    { name: 'Nước hoa', url: `${origin}/products` },
+    { name: product.title, url: `${origin}/products/${product.handle}` },
+  ]);
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <ProductTemplate
         product={product}
         productContent={productContent}

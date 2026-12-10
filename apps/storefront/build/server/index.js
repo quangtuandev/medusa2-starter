@@ -8,6 +8,8 @@ import * as Sentry from "@sentry/remix";
 import { isbot } from "isbot";
 import { renderToPipeableStream } from "react-dom/server";
 import { ServerRouter, createCookie, data, useMatches, useFetchers, useFetcher, useNavigate, useLocation, Link as Link$1, NavLink, UNSAFE_withComponentProps, UNSAFE_withErrorBoundaryProps, useRouteError, Meta, Links, Scripts, Outlet, ScrollRestoration, useNavigation, useLoaderData, redirect, useParams, useRouteLoaderData } from "react-router";
+import isNumber from "lodash/isNumber.js";
+import merge from "lodash/merge.js";
 import dotenv from "dotenv";
 import cachified, { totalTtl } from "@epic-web/cachified";
 import { events } from "fetch-event-stream";
@@ -16,10 +18,8 @@ import LRUCache from "lru-cache";
 import omit from "lodash.omit";
 import { forwardRef, useReducer, createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, memo, Fragment as Fragment$1 } from "react";
 import clsx, { clsx as clsx$1 } from "clsx";
-import merge from "lodash/merge.js";
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle, Transition, TabList as TabList$1, Tab, TabGroup, TabPanels, TabPanel, RadioGroup, Radio, Label } from "@headlessui/react";
 import XMarkIcon from "@heroicons/react/24/outline/XMarkIcon";
-import isNumber from "lodash/isNumber.js";
 import { MinusIcon, PlusIcon, XMarkIcon as XMarkIcon$1, Bars3Icon, ChevronDownIcon, MagnifyingGlassIcon, ShoppingCartIcon, MagnifyingGlassPlusIcon, ChevronLeftIcon as ChevronLeftIcon$1, ChevronRightIcon as ChevronRightIcon$1 } from "@heroicons/react/24/outline";
 import { Controller, useForm } from "react-hook-form";
 import { useRemixFormContext, getValidatedFormData, useRemixForm, RemixFormProvider } from "remix-hook-form";
@@ -187,6 +187,200 @@ const getCommonMeta = ({ matches }) => {
     { property: "og:site_name", content: siteDetails.store.name }
   ];
 };
+const locale = "en-US";
+function formatPrice(amount, options) {
+  const defaultOptions = {
+    currency: "usd",
+    quantity: 1
+  };
+  const { currency, quantity } = merge({}, defaultOptions, options);
+  if (currency === "vnd") {
+    return new Intl.NumberFormat("vi-VN", {
+      style: "currency",
+      currency: "vnd",
+      currencyDisplay: "code"
+    }).format((amount || 0) * quantity);
+  }
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency
+  }).format((amount || 0) * quantity);
+}
+function sortProductVariantsByPrice(product2) {
+  if (!product2.variants) return [];
+  return product2.variants.sort((a, b) => getVariantFinalPrice(a) - getVariantFinalPrice(b));
+}
+function getVariantPrices(variant) {
+  var _a, _b;
+  return {
+    calculated: (_a = variant.calculated_price) == null ? void 0 : _a.calculated_amount,
+    original: (_b = variant.calculated_price) == null ? void 0 : _b.original_amount
+  };
+}
+function getVariantFinalPrice(variant) {
+  const { calculated, original } = getVariantPrices(variant);
+  return isNumber(calculated) ? calculated : original;
+}
+function getCheapestProductVariant(product2) {
+  return sortProductVariantsByPrice(product2)[0];
+}
+function formatLineItemPrice(lineItem, regionCurrency) {
+  return formatPrice(lineItem.unit_price, {
+    currency: regionCurrency,
+    quantity: lineItem.quantity
+  });
+}
+function formatCartSubtotal(cart2) {
+  var _a;
+  return formatPrice(cart2.item_subtotal || 0, {
+    currency: (_a = cart2.region) == null ? void 0 : _a.currency_code
+  });
+}
+const DEFAULT_BRAND_NAME = "Kira Parfums";
+const DEFAULT_SITE_TITLE = "Kira Parfums | Nước Hoa Niche Việt Nam – Luxury Fragrances";
+const DEFAULT_SITE_DESCRIPTION = "Kira Parfums – Thương hiệu nước hoa niche độc lập từ Việt Nam với các mùi hương tinh tế như Matcha Latte, Rice Milk, Phin, Peach Milk Tea. Khám phá nước hoa chính hãng thủ công.";
+const PLACEHOLDER_DESCRIPTION_PATTERNS = [/barrio\s+decaf/i, /medium\s+roast\s+crafted/i, /without\s+the\s+caffeine/i];
+const stripHtml = (input) => {
+  if (!input) return "";
+  return input.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+};
+const truncateMetaDescription = (input, maxLength = 160) => {
+  const cleaned = stripHtml(input);
+  if (!cleaned) return "";
+  if (cleaned.length <= maxLength) return cleaned;
+  return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;
+};
+const isPlaceholderDescription = (input) => {
+  if (!input) return true;
+  return PLACEHOLDER_DESCRIPTION_PATTERNS.some((pattern) => pattern.test(input));
+};
+const getSafeProductDescription = (product2, notesFallback) => {
+  const rawDescription = stripHtml(product2.description);
+  if (rawDescription && !isPlaceholderDescription(rawDescription)) {
+    return truncateMetaDescription(rawDescription);
+  }
+  const notes = stripHtml(notesFallback);
+  if (notes) {
+    return truncateMetaDescription(`Nước hoa ${product2.title} từ ${DEFAULT_BRAND_NAME}. ${notes}`);
+  }
+  const subtitle = stripHtml(product2.subtitle);
+  if (subtitle && !isPlaceholderDescription(subtitle)) {
+    return truncateMetaDescription(`Nước hoa ${product2.title} – ${subtitle} | ${DEFAULT_BRAND_NAME}`);
+  }
+  return truncateMetaDescription(
+    `Khám phá nước hoa ${product2.title} chính hãng từ ${DEFAULT_BRAND_NAME} – thương hiệu nước hoa niche độc lập Việt Nam.`
+  );
+};
+const toAbsoluteUrl = (pathOrUrl, origin) => {
+  if (!pathOrUrl) return void 0;
+  try {
+    if (/^https?:\/\//i.test(pathOrUrl)) {
+      return new URL(pathOrUrl).toString();
+    }
+    if (!origin) return void 0;
+    return new URL(pathOrUrl, origin).toString();
+  } catch {
+    return void 0;
+  }
+};
+const buildOrganizationJsonLd = (origin, logoPath = "/logo-dark.svg") => ({
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: DEFAULT_BRAND_NAME,
+  alternateName: "Kira Parfum",
+  url: origin,
+  logo: toAbsoluteUrl(logoPath, origin),
+  description: DEFAULT_SITE_DESCRIPTION
+});
+const buildWebsiteJsonLd = (origin) => ({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: DEFAULT_BRAND_NAME,
+  url: origin,
+  inLanguage: ["vi-VN", "en-US"]
+});
+const buildBreadcrumbJsonLd = (items) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: items.map((item, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: item.name,
+    item: item.url
+  }))
+});
+const buildProductJsonLd = ({
+  product: product2,
+  origin,
+  currencyCode,
+  description
+}) => {
+  var _a;
+  const defaultVariant = getCheapestProductVariant(product2);
+  const price = defaultVariant ? getVariantFinalPrice(defaultVariant) : void 0;
+  const images = [
+    ...product2.thumbnail ? [product2.thumbnail] : [],
+    ...((_a = product2.images) == null ? void 0 : _a.map((img) => img.url).filter(Boolean)) ?? []
+  ].filter((url, index, arr) => arr.indexOf(url) === index);
+  const productUrl = toAbsoluteUrl(`/products/${product2.handle}`, origin);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product2.title,
+    description,
+    image: images.length ? images : void 0,
+    sku: (defaultVariant == null ? void 0 : defaultVariant.sku) || product2.handle,
+    brand: {
+      "@type": "Brand",
+      name: DEFAULT_BRAND_NAME
+    },
+    offers: typeof price === "number" && price > 0 && currencyCode ? {
+      "@type": "Offer",
+      url: productUrl,
+      priceCurrency: currencyCode.toUpperCase(),
+      price,
+      availability: "https://schema.org/InStock",
+      seller: {
+        "@type": "Organization",
+        name: DEFAULT_BRAND_NAME
+      }
+    } : void 0
+  };
+};
+const buildArticleJsonLd = ({
+  title,
+  description,
+  url,
+  image,
+  datePublished,
+  dateModified,
+  origin
+}) => ({
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: title,
+  description,
+  image: image ? [image] : void 0,
+  mainEntityOfPage: {
+    "@type": "WebPage",
+    "@id": url
+  },
+  datePublished,
+  dateModified: dateModified || datePublished,
+  author: {
+    "@type": "Organization",
+    name: DEFAULT_BRAND_NAME,
+    url: origin
+  },
+  publisher: {
+    "@type": "Organization",
+    name: DEFAULT_BRAND_NAME,
+    logo: {
+      "@type": "ImageObject",
+      url: toAbsoluteUrl("/logo-dark.svg", origin)
+    }
+  }
+});
 var NavigationItemLocation = /* @__PURE__ */ ((NavigationItemLocation2) => {
   NavigationItemLocation2["header"] = "header";
   NavigationItemLocation2["footer"] = "footer";
@@ -6863,7 +7057,7 @@ var __asyncGenerator = function(thisArg, _arguments, generator) {
 };
 const PUBLISHABLE_KEY_HEADER = "x-publishable-api-key";
 const LOCALE_STORAGE_KEY = "medusa_locale";
-const getBaseUrl$2 = (passedBaseUrl) => {
+const getBaseUrl = (passedBaseUrl) => {
   if (typeof window === "undefined") {
     return passedBaseUrl;
   }
@@ -6959,7 +7153,7 @@ class Client {
         storageKey
       };
     };
-    this.config = Object.assign(Object.assign({}, config2), { baseUrl: getBaseUrl$2(config2.baseUrl) });
+    this.config = Object.assign(Object.assign({}, config2), { baseUrl: getBaseUrl(config2.baseUrl) });
     const logger = config2.logger || {
       error: console.error,
       warn: console.warn,
@@ -17919,6 +18113,36 @@ const fetchProducts = async (request, { ...query } = {}) => {
     }
   });
 };
+const LOCALHOST_HOSTS = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]"]);
+const normalizeOrigin = (rawUrl) => {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return void 0;
+    }
+    if (parsed.protocol === "http:" && !LOCALHOST_HOSTS.has(parsed.hostname)) {
+      parsed.protocol = "https:";
+    }
+    return parsed.origin;
+  } catch {
+    return void 0;
+  }
+};
+const getStorefrontBaseUrl = (request) => {
+  var _a, _b, _c, _d, _e;
+  const configuredOrigin = normalizeOrigin(config.STOREFRONT_URL || "");
+  if (configuredOrigin) return configuredOrigin;
+  const forwardedHost = (_b = (_a = request.headers.get("x-forwarded-host")) == null ? void 0 : _a.split(",")[0]) == null ? void 0 : _b.trim();
+  const host = forwardedHost || ((_c = request.headers.get("host")) == null ? void 0 : _c.trim());
+  const forwardedProto = (_e = (_d = request.headers.get("x-forwarded-proto")) == null ? void 0 : _d.split(",")[0]) == null ? void 0 : _e.trim();
+  if (host) {
+    const hostname = host.split(":")[0];
+    const proto = forwardedProto || (LOCALHOST_HOSTS.has(hostname) ? "http" : "https");
+    const headerOrigin = normalizeOrigin(`${proto}://${host}`);
+    if (headerOrigin) return headerOrigin;
+  }
+  return normalizeOrigin(request.url) || "https://kiraparfums.com";
+};
 const fetchHasProducts = async (request) => {
   return await fetchProducts(request, { limit: 1, offset: 999999 }).then((res) => res.count > 0);
 };
@@ -17982,7 +18206,7 @@ const getRootLoader = async ({ request }) => {
       regions: filterAllowedRegions(request.headers, regions),
       region,
       country: getRequestCountry(request.headers),
-      requestOrigin: new URL(request.url).origin,
+      requestOrigin: getStorefrontBaseUrl(request),
       siteDetails: {
         store: {
           name: "KIRAPARFUMS"
@@ -18273,55 +18497,6 @@ const useRegion = () => {
   if (!(data2 == null ? void 0 : data2.region)) throw new Error("No region data found, this should be provided in the root loader");
   return { region: data2 == null ? void 0 : data2.region };
 };
-const locale = "en-US";
-function formatPrice(amount, options) {
-  const defaultOptions = {
-    currency: "usd",
-    quantity: 1
-  };
-  const { currency, quantity } = merge({}, defaultOptions, options);
-  if (currency === "vnd") {
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "vnd",
-      currencyDisplay: "code"
-    }).format((amount || 0) * quantity);
-  }
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency
-  }).format((amount || 0) * quantity);
-}
-function sortProductVariantsByPrice(product2) {
-  if (!product2.variants) return [];
-  return product2.variants.sort((a, b) => getVariantFinalPrice(a) - getVariantFinalPrice(b));
-}
-function getVariantPrices(variant) {
-  var _a, _b;
-  return {
-    calculated: (_a = variant.calculated_price) == null ? void 0 : _a.calculated_amount,
-    original: (_b = variant.calculated_price) == null ? void 0 : _b.original_amount
-  };
-}
-function getVariantFinalPrice(variant) {
-  const { calculated, original } = getVariantPrices(variant);
-  return isNumber(calculated) ? calculated : original;
-}
-function getCheapestProductVariant(product2) {
-  return sortProductVariantsByPrice(product2)[0];
-}
-function formatLineItemPrice(lineItem, regionCurrency) {
-  return formatPrice(lineItem.unit_price, {
-    currency: regionCurrency,
-    quantity: lineItem.quantity
-  });
-}
-function formatCartSubtotal(cart2) {
-  var _a;
-  return formatPrice(cart2.item_subtotal || 0, {
-    currency: (_a = cart2.region) == null ? void 0 : _a.currency_code
-  });
-}
 const TRANSFORMABLE_HOSTS = ["admin.kiraparfums.com"];
 const TRANSFORMABLE_PATH_PREFIX = "/static/";
 const DEFAULT_IMAGE_MAX_WIDTH = 1600;
@@ -18759,18 +18934,20 @@ function getVariantFromSelectedOptions(product2, selectedOptions) {
   });
 }
 const getProductMeta = ({ data: data2, matches }) => {
-  var _a, _b, _c;
+  var _a, _b, _c, _d, _e;
   const rootMatch = matches[0];
   const region = (_a = rootMatch.data) == null ? void 0 : _a.region;
-  const product2 = data2.product;
-  const defaultVariant = getCheapestProductVariant(product2);
+  const loaderData = data2;
+  const product2 = loaderData == null ? void 0 : loaderData.product;
+  const defaultVariant = product2 ? getCheapestProductVariant(product2) : void 0;
   if (!product2) return [];
-  const title = product2.title;
-  const description = product2.description;
+  const title = `${product2.title} | Nước Hoa ${DEFAULT_BRAND_NAME}`;
+  const description = getSafeProductDescription(product2, (_b = loaderData == null ? void 0 : loaderData.productContent) == null ? void 0 : _b.notes);
   const ogTitle = title;
   const ogDescription = description;
-  const ogImage = product2.thumbnail || ((_c = (_b = product2.images) == null ? void 0 : _b[0]) == null ? void 0 : _c.url);
-  const ogImageAlt = !!ogImage ? `${title} product thumbnail` : void 0;
+  const ogImage = product2.thumbnail || ((_d = (_c = product2.images) == null ? void 0 : _c[0]) == null ? void 0 : _d.url);
+  const ogImageAlt = ogImage ? `${product2.title} - Nước hoa ${DEFAULT_BRAND_NAME}` : void 0;
+  const finalPrice = defaultVariant ? getVariantFinalPrice(defaultVariant) : void 0;
   return [
     { title },
     { name: "description", content: description },
@@ -18779,13 +18956,17 @@ const getProductMeta = ({ data: data2, matches }) => {
     { property: "og:image", content: ogImage },
     { property: "og:image:alt", content: ogImageAlt },
     { property: "og:type", content: "product" },
-    { property: "product:price:currency", content: region == null ? void 0 : region.currency_code },
+    { property: "product:price:currency", content: (_e = region == null ? void 0 : region.currency_code) == null ? void 0 : _e.toUpperCase() },
     {
       property: "product:price:amount",
-      content: (region == null ? void 0 : region.currency_code) ? formatPrice(getVariantFinalPrice(defaultVariant), {
+      content: (region == null ? void 0 : region.currency_code) && typeof finalPrice === "number" ? formatPrice(finalPrice, {
         currency: region.currency_code
       }) : ""
-    }
+    },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: ogTitle },
+    { name: "twitter:description", content: ogDescription },
+    { name: "twitter:image", content: ogImage }
   ];
 };
 const getMergedProductMeta = mergeMeta(getParentMeta, getCommonMeta, getProductMeta);
@@ -20720,7 +20901,7 @@ const useSiteDetails = () => {
   const data2 = useRootLoaderData();
   return (data2 == null ? void 0 : data2.siteDetails) || {};
 };
-const LogoHeader = ({ primary, className, ...rest }) => primary ? /* @__PURE__ */ jsx("h1", { className: clsx("logo-header", className), ...rest }) : /* @__PURE__ */ jsx("h2", { className, ...rest });
+const LogoHeader = ({ primary, className, ...rest }) => /* @__PURE__ */ jsx("span", { className: clsx(primary && "logo-header", className), ...rest });
 const LogoStoreName = ({
   primary,
   theme = "light",
@@ -20748,7 +20929,7 @@ const LogoStoreName = ({
             "img",
             {
               src: logoSrc,
-              alt: "Logo",
+              alt: "Kira Parfums",
               className: "h-full max-h-[32px] xl:max-h-[40px]"
             }
           )
@@ -22165,33 +22346,53 @@ const RootProviders = ({ children }) => /* @__PURE__ */ jsx(I18nProvider, { chil
 const getRootMeta = ({
   data: data2
 }) => {
-  const title = "Kira Parfum";
-  const description = "Kira Parfum is a luxury fragrance brand that offers a range of high-quality fragrances for men and women.";
-  const ogTitle = title;
-  const ogDescription = description;
-  const ogImage = "";
-  const ogImageAlt = !!ogImage ? `${ogTitle} logo` : void 0;
+  var _a, _b;
+  const rootData = data2;
+  const settings = (_a = rootData == null ? void 0 : rootData.siteDetails) == null ? void 0 : _a.settings;
+  const origin = rootData == null ? void 0 : rootData.requestOrigin;
+  const title = DEFAULT_SITE_TITLE;
+  const description = ((_b = settings == null ? void 0 : settings.description) == null ? void 0 : _b.trim()) || DEFAULT_SITE_DESCRIPTION;
+  const ogImage = toAbsoluteUrl((settings == null ? void 0 : settings.og_image) || "/logo-dark.svg", origin) || "";
+  const ogImageAlt = ogImage ? `${title}` : void 0;
   return [{
     title
   }, {
     name: "description",
     content: description
   }, {
+    name: "robots",
+    content: "index, follow"
+  }, {
     property: "og:title",
-    content: ogTitle
+    content: title
   }, {
     property: "og:description",
-    content: ogDescription
+    content: description
+  }, {
+    property: "og:locale",
+    content: "vi_VN"
   }, {
     property: "og:image",
     content: ogImage
   }, {
     property: "og:image:alt",
     content: ogImageAlt
+  }, {
+    name: "twitter:card",
+    content: "summary_large_image"
+  }, {
+    name: "twitter:title",
+    content: title
+  }, {
+    name: "twitter:description",
+    content: description
+  }, {
+    name: "twitter:image",
+    content: ogImage
   }];
 };
-const meta$5 = mergeMeta(getCommonMeta, getRootMeta);
-const loader$r = getRootLoader;
+const meta$9 = mergeMeta(getCommonMeta, getRootMeta);
+const loader$s = getRootLoader;
 const shouldRevalidate = ({
   actionResult,
   currentParams,
@@ -22209,7 +22410,7 @@ const shouldRevalidate = ({
   return defaultShouldRevalidate;
 };
 function App() {
-  var _a, _b;
+  var _a;
   const headRef = useRef(null);
   const data2 = useRootLoaderData();
   const location = useLocation();
@@ -22223,14 +22424,18 @@ function App() {
   } = data2 || {};
   const configuredUrl = (_a = siteDetails == null ? void 0 : siteDetails.settings) == null ? void 0 : _a.storefront_url;
   let canonicalUrl;
+  let siteOrigin = "https://kiraparfums.com";
   try {
     const originUrl = new URL((configuredUrl || requestOrigin || "").trim());
     if (originUrl.protocol === "http:" || originUrl.protocol === "https:") {
+      siteOrigin = originUrl.origin;
       canonicalUrl = new URL(location.pathname, originUrl.origin).toString();
     }
   } catch {
     canonicalUrl = void 0;
   }
+  const organizationJsonLd = buildOrganizationJsonLd(siteOrigin);
+  const websiteJsonLd = buildWebsiteJsonLd(siteOrigin);
   return /* @__PURE__ */ jsx(RootProviders, {
     children: /* @__PURE__ */ jsxs("html", {
       lang: currentLanguage,
@@ -22255,9 +22460,16 @@ function App() {
         }), /* @__PURE__ */ jsx("link", {
           href: "https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap",
           rel: "stylesheet"
-        }), /* @__PURE__ */ jsx(Links, {}), ((_b = siteDetails == null ? void 0 : siteDetails.settings) == null ? void 0 : _b.description) && /* @__PURE__ */ jsx("meta", {
-          name: "description",
-          content: siteDetails.settings.description
+        }), /* @__PURE__ */ jsx(Links, {}), /* @__PURE__ */ jsx("script", {
+          type: "application/ld+json",
+          dangerouslySetInnerHTML: {
+            __html: JSON.stringify(organizationJsonLd)
+          }
+        }), /* @__PURE__ */ jsx("script", {
+          type: "application/ld+json",
+          dangerouslySetInnerHTML: {
+            __html: JSON.stringify(websiteJsonLd)
+          }
         }), /* @__PURE__ */ jsx("script", {
           dangerouslySetInnerHTML: {
             __html: `!function(f,b,e,v,n,t,s)
@@ -22314,12 +22526,12 @@ const route0 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProper
   ErrorBoundary,
   default: root,
   getRootMeta,
-  loader: loader$r,
-  meta: meta$5,
+  loader: loader$s,
+  meta: meta$9,
   shouldRevalidate
 }, Symbol.toStringTag, { value: "Module" }));
 const appleDomainContent = "7B227073704964223A2239373943394538343346343131343044463144313834343232393232313734313034353044314339464446394437384337313531303944334643463542433731222C2276657273696F6E223A312C22637265617465644F6E223A313731353230333737303832312C227369676E6174757265223A223330383030363039326138363438383666373064303130373032613038303330383030323031303133313064333030623036303936303836343830313635303330343032303133303830303630393261383634383836663730643031303730313030303061303830333038323033653333303832303338386130303330323031303230323038313636333463386230653330353731373330306130363038326138363438636533643034303330323330376133313265333032633036303335353034303330633235343137303730366336353230343137303730366336393633363137343639366636653230343936653734363536373732363137343639366636653230343334313230326432303437333333313236333032343036303335353034306230633164343137303730366336353230343336353732373436393636363936333631373436393666366532303431373537343638366637323639373437393331313333303131303630333535303430613063306134313730373036633635323034393665363332653331306233303039303630333535303430363133303235353533333031653137306433323334333033343332333933313337333433373332333735613137306433323339333033343332333833313337333433373332333635613330356633313235333032333036303335353034303330633163363536333633326437333664373032643632373236663662363537323264373336393637366535663535343333343264353035323466343433313134333031323036303335353034306230633062363934663533323035333739373337343635366437333331313333303131303630333535303430613063306134313730373036633635323034393665363332653331306233303039303630333535303430363133303235353533333035393330313330363037326138363438636533643032303130363038326138363438636533643033303130373033343230303034633231353737656465626436633762323231386636386464373039306131323138646337623062643666326332383364383436303935643934616634613534313162383334323065643831316633343037653833333331663163353463336637656233323230643662616435643465666634393238393839336537633066313361333832303231313330383230323064333030633036303335353164313330313031666630343032333030303330316630363033353531643233303431383330313638303134323366323439633434663933653465663237653663346636323836633366613262626664326534623330343530363038326230363031303530353037303130313034333933303337333033353036303832623036303130353035303733303031383632393638373437343730336132663266366636333733373032653631373037303663363532653633366636643266366636333733373033303334326436313730373036633635363136393633363133333330333233303832303131643036303335353164323030343832303131343330383230313130333038323031306330363039326138363438383666373633363430353031333038316665333038316333303630383262303630313035303530373032303233303831623630633831623335323635366336393631366536333635323036663665323037343638363937333230363336353732373436393636363936333631373436353230363237393230363136653739323037303631373237343739323036313733373337353664363537333230363136333633363537303734363136653633363532303666363632303734363836353230373436383635366532303631373037303663363936333631363236633635323037333734363136653634363137323634323037343635373236643733323036313665363432303633366636653634363937343639366636653733323036663636323037353733363532633230363336353732373436393636363936333631373436353230373036663663363936333739323036313665363432303633363537323734363936363639363336313734363936663665323037303732363136333734363936333635323037333734363137343635366436353665373437333265333033363036303832623036303130353035303730323031313632613638373437343730336132663266373737373737326536313730373036633635326536333666366432663633363537323734363936363639363336313734363536313735373436383666373236393734373932663330333430363033353531643166303432643330326233303239613032376130323538363233363837343734373033613266326636333732366332653631373037303663363532653633366636643266363137303730366336353631363936333631333332653633373236633330316430363033353531643065303431363034313439343537646236666435373438313836383938393736326637653537383530376537396235383234333030653036303335353164306630313031666630343034303330323037383033303066303630393261383634383836663736333634303631643034303230353030333030613036303832613836343863653364303430333032303334393030333034363032323130306336663032336362323631346262333033383838613136323938336531613933663130353666353066613738636462396261346361323431636331346532356530323231303062653363643064666431363234376636343934343735333830653964343463323238613130383930613361316463373234623862346362383838393831386263333038323032656533303832303237356130303330323031303230323038343936643266626633613938646139373330306130363038326138363438636533643034303330323330363733313162333031393036303335353034303330633132343137303730366336353230353236663666373432303433343132303264323034373333333132363330323430363033353530343062306331643431373037303663363532303433363537323734363936363639363336313734363936663665323034313735373436383666373236393734373933313133333031313036303335353034306130633061343137303730366336353230343936653633326533313062333030393036303335353034303631333032353535333330316531373064333133343330333533303336333233333334333633333330356131373064333233393330333533303336333233333334333633333330356133303761333132653330326330363033353530343033306332353431373037303663363532303431373037303663363936333631373436393666366532303439366537343635363737323631373436393666366532303433343132303264323034373333333132363330323430363033353530343062306331643431373037303663363532303433363537323734363936363639363336313734363936663665323034313735373436383666373236393734373933313133333031313036303335353034306130633061343137303730366336353230343936653633326533313062333030393036303335353034303631333032353535333330353933303133303630373261383634386365336430323031303630383261383634386365336430333031303730333432303030346630313731313834313964373634383564353161356532353831303737366538383061326566646537626165346465303864666334623933653133333536643536363562333561653232643039373736306432323465376262613038666437363137636538386362373662623636373062656338653832393834666635343435613338316637333038316634333034363036303832623036303130353035303730313031303433613330333833303336303630383262303630313035303530373330303138363261363837343734373033613266326636663633373337303265363137303730366336353265363336663664326636663633373337303330333432643631373037303663363537323666366637343633363136373333333031643036303335353164306530343136303431343233663234396334346639336534656632376536633466363238366333666132626266643265346233303066303630333535316431333031303166663034303533303033303130316666333031663036303335353164323330343138333031363830313462626230646561313538333338383961613438613939646562656264656261666461636232346162333033373036303335353164316630343330333032653330326361303261613032383836323636383734373437303361326632663633373236633265363137303730366336353265363336663664326636313730373036633635373236663666373436333631363733333265363337323663333030653036303335353164306630313031666630343034303330323031303633303130303630613261383634383836663736333634303630323065303430323035303033303061303630383261383634386365336430343033303230333637303033303634303233303361636637323833353131363939623138366662333563333536636136326266663431376564643930663735346461323865626566313963383135653432623738396638393866373962353939663938643534313064386639646539633266653032333033323264643534343231623061333035373736633564663333383362393036376664313737633263323136643936346663363732363938323132366635346638376137643162393963623962303938393231363130363939306630393932316430303030333138323031383833303832303138343032303130313330383138363330376133313265333032633036303335353034303330633235343137303730366336353230343137303730366336393633363137343639366636653230343936653734363536373732363137343639366636653230343334313230326432303437333333313236333032343036303335353034306230633164343137303730366336353230343336353732373436393636363936333631373436393666366532303431373537343638366637323639373437393331313333303131303630333535303430613063306134313730373036633635323034393665363332653331306233303039303630333535303430363133303235353533303230383136363334633862306533303537313733303062303630393630383634383031363530333034303230316130383139333330313830363039326138363438383666373064303130393033333130623036303932613836343838366637306430313037303133303163303630393261383634383836663730643031303930353331306631373064333233343330333533303338333233313332333933333330356133303238303630393261383634383836663730643031303933343331316233303139333030623036303936303836343830313635303330343032303161313061303630383261383634386365336430343033303233303266303630393261383634383836663730643031303930343331323230343230333232323236336439393239313365333235663163306437643761363331346230343535303337343561363032346633633930313232366166333530626332653330306130363038326138363438636533643034303330323034343733303435303232303537386536353236623062356233306465323562346231343865366632336530626438383631353335613666623865633461396465373338343333633262653530323231303062653834323635333334393162303965376330306437333565323762643865623236373964653462366433613138666434636564386261376565306166383161303030303030303030303030227D";
-const loader$q = async ({
+const loader$r = async ({
   request
 }) => {
   return new Response(appleDomainContent, {
@@ -22331,7 +22543,7 @@ const loader$q = async ({
 };
 const route1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  loader: loader$q
+  loader: loader$r
 }, Symbol.toStringTag, { value: "Module" }));
 const removeDiscountCodeSchema = z$1.object({
   cartId: z$1.string(),
@@ -24081,7 +24293,7 @@ const fetchSliderCards = async function() {
   }
   return [];
 };
-const loader$p = async ({
+const loader$q = async ({
   request,
   params
 }) => {
@@ -24111,9 +24323,38 @@ const loader$p = async ({
     collectionHandles: collections.map((item) => item.handle)
   };
 };
+const meta$8 = mergeMeta(getParentMeta, getCommonMeta, ({
+  data: data2
+}) => {
+  var _a;
+  const collection = data2 == null ? void 0 : data2.collection;
+  if (!collection) return [];
+  const title = `Bộ Sưu Tập ${collection.title} | Nước Hoa ${DEFAULT_BRAND_NAME}`;
+  const rawDesc = ((_a = collection.metadata) == null ? void 0 : _a.description) || "";
+  const description = truncateMetaDescription(rawDesc) || `Khám phá bộ sưu tập nước hoa ${collection.title} từ ${DEFAULT_BRAND_NAME} – thương hiệu nước hoa niche độc lập Việt Nam.`;
+  return [{
+    title
+  }, {
+    name: "description",
+    content: description
+  }, {
+    property: "og:title",
+    content: title
+  }, {
+    property: "og:description",
+    content: description
+  }, {
+    name: "twitter:title",
+    content: title
+  }, {
+    name: "twitter:description",
+    content: description
+  }];
+});
 const collections_$collectionHandle = UNSAFE_withComponentProps(function ProductCollectionRoute() {
   var _a;
   const data2 = useLoaderData();
+  const rootData = useRootLoaderData();
   if (!data2) return null;
   const {
     products: products2,
@@ -24125,10 +24366,26 @@ const collections_$collectionHandle = UNSAFE_withComponentProps(function Product
     collectionHandles
   } = data2;
   const description = ((_a = collection.metadata) == null ? void 0 : _a.description) || "";
+  const origin = (rootData == null ? void 0 : rootData.requestOrigin) || "https://kiraparfums.com";
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([{
+    name: "Trang chủ",
+    url: `${origin}/`
+  }, {
+    name: "Bộ sưu tập",
+    url: `${origin}/collections`
+  }, {
+    name: collection.title,
+    url: `${origin}/collections/${collection.handle}`
+  }]);
   useScrollToProducts();
   return /* @__PURE__ */ jsxs("div", {
     className: "min-h-[max(calc(100vh-144px),_900px)] flex flex-col items-center w-full",
-    children: [/* @__PURE__ */ jsx(HalfFanSlider, {
+    children: [/* @__PURE__ */ jsx("script", {
+      type: "application/ld+json",
+      dangerouslySetInnerHTML: {
+        __html: JSON.stringify(breadcrumbJsonLd)
+      }
+    }), /* @__PURE__ */ jsx(HalfFanSlider, {
       sliderCards: slider_cards,
       activeHandle: collection.handle,
       collectionHandles
@@ -24149,8 +24406,8 @@ const collections_$collectionHandle = UNSAFE_withComponentProps(function Product
           })]
         }), /* @__PURE__ */ jsxs("div", {
           className: "flex-1 flex items-center justify-center",
-          children: [/* @__PURE__ */ jsx("span", {
-            className: "inline-block justify-center bg-white z-10 relative lg:pl-16 px-1 text-center font-centuryBook block italic",
+          children: [/* @__PURE__ */ jsx("h1", {
+            className: "inline-block justify-center bg-white z-10 relative lg:pl-16 px-1 text-center font-centuryBook block italic font-normal",
             children: collection.title
           }), /* @__PURE__ */ jsxs("div", {
             className: "relative h-10 xl:h-20 w-10 xl:w-20 z-10 top-[-5px] left-[-5px]",
@@ -24194,7 +24451,8 @@ const collections_$collectionHandle = UNSAFE_withComponentProps(function Product
 const route4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: collections_$collectionHandle,
-  loader: loader$p
+  loader: loader$q,
+  meta: meta$8
 }, Symbol.toStringTag, { value: "Module" }));
 const addressToMedusaAddress = (address) => {
   if (!address) return {};
@@ -24762,7 +25020,7 @@ const _listCategories = async function(locale2) {
   const query = { fields: "+category_children", locale: locale2 };
   return sdk.store.category.list(query).then(({ product_categories }) => product_categories);
 };
-const loader$o = async ({
+const loader$p = async ({
   request,
   params
 }) => {
@@ -24843,20 +25101,22 @@ const categories_$categoryHandle = UNSAFE_withComponentProps(function ProductCat
 const route14 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: categories_$categoryHandle,
-  loader: loader$o
+  loader: loader$p
 }, Symbol.toStringTag, { value: "Module" }));
-const buildSitemapUrlSetXML = (urls) => `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    ${urls.map((url) => buildSiteMapUrlXML(url)).join("\n")}
-    </urlset>
-`;
-const buildSiteMapUrlXML = (url) => `<url>
-<loc>${url.loc}</loc>
-${url.lastmod ? `<lastmod>${url.lastmod}</lastmod>` : ""}
-${url.changefreq ? `<changefreq>${url.changefreq}</changefreq>` : ""}
-${url.priority ? `<priority>${url.priority}</priority>` : ""}
-</url>
-`;
-const loader$n = async ({
+const escapeXml = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const buildSitemapUrlSetXML = (urls) => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((url) => buildSiteMapUrlXML(url)).join("\n")}
+</urlset>`;
+const buildSiteMapUrlXML = (url) => {
+  const parts = [`  <url>`, `    <loc>${escapeXml(url.loc)}</loc>`];
+  if (url.lastmod) parts.push(`    <lastmod>${escapeXml(url.lastmod)}</lastmod>`);
+  if (url.changefreq) parts.push(`    <changefreq>${escapeXml(url.changefreq)}</changefreq>`);
+  if (typeof url.priority === "number") parts.push(`    <priority>${url.priority.toFixed(1)}</priority>`);
+  parts.push(`  </url>`);
+  return parts.join("\n");
+};
+const loader$o = async ({
   request
 }) => {
   const {
@@ -24864,14 +25124,13 @@ const loader$n = async ({
   } = await sdk.store.collection.list({
     limit: 1e3
   });
-  const host = request.headers.get("host");
-  const baseUrl = `https://${host}`;
+  const baseUrl = getStorefrontBaseUrl(request);
   const collectionUrls = collections.map(({
     handle,
     updated_at
   }) => ({
-    loc: `${baseUrl}/collections/${handle}`,
-    lastmod: updated_at.toString(),
+    loc: `${baseUrl}/collections/${encodeURIComponent(handle)}`,
+    lastmod: updated_at ? new Date(updated_at).toISOString() : void 0,
     priority: 0.8,
     changefreq: "weekly"
   }));
@@ -24879,15 +25138,14 @@ const loader$n = async ({
   return new Response(content, {
     status: 200,
     headers: {
-      "Content-Type": "application/xml",
-      "xml-version": "1.0",
-      encoding: "UTF-8"
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=3600"
     }
   });
 };
 const route15 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  loader: loader$n
+  loader: loader$o
 }, Symbol.toStringTag, { value: "Module" }));
 const contactInfoSchema = z$1.object({
   cartId: z$1.string(),
@@ -25531,7 +25789,7 @@ const ProductReviewComponent = ({ lineItem, productReview, requestId, orderId })
     ) })
   ] });
 };
-const loader$m = async ({
+const loader$n = async ({
   request,
   params
 }) => {
@@ -25629,7 +25887,7 @@ const orders__$orderId_reviews = UNSAFE_withComponentProps(function OrderReviews
 const route17 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: orders__$orderId_reviews,
-  loader: loader$m
+  loader: loader$n
 }, Symbol.toStringTag, { value: "Module" }));
 const ProductCarouselSkeleton = ({ length }) => /* @__PURE__ */ jsx("div", { className: "xs:grid-cols-2 grid grid-cols-1 gap-y-10 gap-x-6 md:!grid-cols-3 xl:!grid-cols-4 xl:gap-x-8", children: Array.from({ length }, (_, i) => /* @__PURE__ */ jsx(EmptyProductListItem, {}, i)) });
 const ProductRow = memo(({ products: products2, isMobile }) => {
@@ -26743,7 +27001,7 @@ const withPaginationParams = ({
   const offset = page ? (parseInt(page) - 1) * limit : 0;
   return { url, searchTerm, pageSize, page, limit, offset, searchParams: url.searchParams };
 };
-const loader$l = async (args) => {
+const loader$m = async (args) => {
   const {
     limit: reviewsLimit,
     offset: reviewsOffset
@@ -26776,17 +27034,47 @@ const loader$l = async (args) => {
     featureFlags
   };
 };
-const meta$4 = getMergedProductMeta;
+const meta$7 = getMergedProductMeta;
 const products_$productHandle = UNSAFE_withComponentProps(function ProductDetailRoute() {
+  var _a;
   const {
     product: product2,
     productContent
   } = useLoaderData();
+  const rootData = useRootLoaderData();
   const {
     t
   } = useI18n();
+  const origin = (rootData == null ? void 0 : rootData.requestOrigin) || "https://kiraparfums.com";
+  const description = getSafeProductDescription(product2, productContent == null ? void 0 : productContent.notes);
+  const productJsonLd = buildProductJsonLd({
+    product: product2,
+    origin,
+    currencyCode: (_a = rootData == null ? void 0 : rootData.region) == null ? void 0 : _a.currency_code,
+    description
+  });
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([{
+    name: "Trang chủ",
+    url: `${origin}/`
+  }, {
+    name: "Nước hoa",
+    url: `${origin}/products`
+  }, {
+    name: product2.title,
+    url: `${origin}/products/${product2.handle}`
+  }]);
   return /* @__PURE__ */ jsxs(Fragment, {
-    children: [/* @__PURE__ */ jsx(ProductTemplate, {
+    children: [/* @__PURE__ */ jsx("script", {
+      type: "application/ld+json",
+      dangerouslySetInnerHTML: {
+        __html: JSON.stringify(productJsonLd)
+      }
+    }), /* @__PURE__ */ jsx("script", {
+      type: "application/ld+json",
+      dangerouslySetInnerHTML: {
+        __html: JSON.stringify(breadcrumbJsonLd)
+      }
+    }), /* @__PURE__ */ jsx(ProductTemplate, {
       product: product2,
       productContent
     }), /* @__PURE__ */ jsx(ProductList, {
@@ -26798,10 +27086,10 @@ const products_$productHandle = UNSAFE_withComponentProps(function ProductDetail
 const route18 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: products_$productHandle,
-  loader: loader$l,
-  meta: meta$4
+  loader: loader$m,
+  meta: meta$7
 }, Symbol.toStringTag, { value: "Module" }));
-const loader$k = async ({
+const loader$l = async ({
   request
 }) => {
   const {
@@ -26809,30 +27097,28 @@ const loader$k = async ({
   } = await sdk.store.product.list({
     limit: 1e3
   });
-  const host = request.headers.get("host");
-  const baseUrl = `https://${host}`;
+  const baseUrl = getStorefrontBaseUrl(request);
   const urls = products2.map(({
     handle,
     updated_at
   }) => ({
-    loc: `${baseUrl}/products/${handle}`,
-    lastmod: updated_at == null ? void 0 : updated_at.toString(),
-    priority: 0.8,
+    loc: `${baseUrl}/products/${encodeURIComponent(handle)}`,
+    lastmod: updated_at ? new Date(updated_at).toISOString() : void 0,
+    priority: 0.9,
     changefreq: "daily"
   }));
   const content = buildSitemapUrlSetXML(urls);
   return new Response(content, {
     status: 200,
     headers: {
-      "Content-Type": "application/xml",
-      "xml-version": "1.0",
-      encoding: "UTF-8"
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=3600"
     }
   });
 };
 const route19 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  loader: loader$k
+  loader: loader$l
 }, Symbol.toStringTag, { value: "Module" }));
 const addressSchema$1 = z$1.object({
   firstName: z$1.string().min(1, "First name is required").optional(),
@@ -27038,28 +27324,157 @@ const route21 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.definePrope
   action: action$2,
   expressCheckoutSchema
 }, Symbol.toStringTag, { value: "Module" }));
-const pages = ["/", "/products"];
-const loader$j = async ({
+const listPosts = async function(language) {
+  const lang = language || "en";
+  return cachified({
+    key: `list-posts-${lang}`,
+    cache: sdkCache,
+    staleWhileRevalidate: MILLIS.ONE_HOUR,
+    ttl: MILLIS.TEN_SECONDS,
+    async getFreshValue() {
+      return _listPosts(lang);
+    }
+  });
+};
+const _listPosts = async function(language = "en") {
+  const lang = language || "en";
+  const response = await sdk.client.fetch(`/store/blog/posts/${lang}`, {
+    query: {
+      limit: 10,
+      offset: 0
+    }
+  });
+  if (Array.isArray(response)) {
+    return { posts: response };
+  }
+  if (response && Array.isArray(response.posts)) {
+    return response;
+  }
+  return { posts: [] };
+};
+const normalizePostSlug$1 = (slug, fallbackId) => {
+  const cleaned = (slug || "").trim().replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+|\/+$/g, "").split("/").filter(Boolean).pop();
+  return cleaned || fallbackId || "";
+};
+const getPostBySlug = async function(slug) {
+  const cleanSlug = normalizePostSlug$1(slug);
+  if (!cleanSlug) return null;
+  const response = await sdk.client.fetch(`/store/post/${encodeURIComponent(cleanSlug)}`, {
+    query: {
+      limit: 1,
+      offset: 0
+    }
+  });
+  if (!response) return null;
+  const rawPost = response.post || response;
+  if (Array.isArray(rawPost)) {
+    return rawPost[0] || null;
+  }
+  return rawPost;
+};
+const loader$k = async ({
   request
 }) => {
-  const host = request.headers.get("host");
-  const baseUrl = `https://${host}`;
-  const urls = pages.map((handle) => ({
-    loc: `${baseUrl}/${handle}`,
-    priority: 0.8,
-    changefreq: "daily"
-  }));
+  var _a;
+  const baseUrl = getStorefrontBaseUrl(request);
+  const [enData, viData] = await Promise.allSettled([listPosts("en"), listPosts("vi")]);
+  const seenSlugs = /* @__PURE__ */ new Set();
+  const urls = [];
+  for (const result of [enData, viData]) {
+    if (result.status !== "fulfilled") continue;
+    const posts = Array.isArray(result.value) ? result.value : ((_a = result.value) == null ? void 0 : _a.posts) || [];
+    for (const post of posts) {
+      const slug = normalizePostSlug$1(post.slug, post.id);
+      if (!slug || seenSlugs.has(slug)) continue;
+      seenSlugs.add(slug);
+      urls.push({
+        loc: `${baseUrl}/blogs/${encodeURIComponent(slug)}`,
+        lastmod: post.updated_at ? new Date(post.updated_at).toISOString() : void 0,
+        priority: 0.7,
+        changefreq: "weekly"
+      });
+    }
+  }
   const content = buildSitemapUrlSetXML(urls);
   return new Response(content, {
     status: 200,
     headers: {
-      "Content-Type": "application/xml",
-      "xml-version": "1.0",
-      encoding: "UTF-8"
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=3600"
     }
   });
 };
 const route22 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  loader: loader$k
+}, Symbol.toStringTag, { value: "Module" }));
+const STATIC_PAGES = [{
+  path: "/",
+  priority: 1,
+  changefreq: "daily"
+}, {
+  path: "/products",
+  priority: 0.9,
+  changefreq: "daily"
+}, {
+  path: "/collections",
+  priority: 0.9,
+  changefreq: "weekly"
+}, {
+  path: "/blogs",
+  priority: 0.8,
+  changefreq: "weekly"
+}, {
+  path: "/about-us",
+  priority: 0.7,
+  changefreq: "monthly"
+}, {
+  path: "/stories",
+  priority: 0.7,
+  changefreq: "monthly"
+}, {
+  path: "/store",
+  priority: 0.7,
+  changefreq: "monthly"
+}, {
+  path: "/contact",
+  priority: 0.6,
+  changefreq: "monthly"
+}];
+const loader$j = async ({
+  request
+}) => {
+  const baseUrl = getStorefrontBaseUrl(request);
+  const staticUrls = STATIC_PAGES.map(({
+    path,
+    priority,
+    changefreq
+  }) => ({
+    loc: path === "/" ? `${baseUrl}/` : `${baseUrl}${path}`,
+    priority,
+    changefreq
+  }));
+  let cmsUrls = [];
+  try {
+    const publishedPages = await listPublishedPages("en");
+    cmsUrls = publishedPages.filter((page) => Boolean(page == null ? void 0 : page.slug)).map((page) => ({
+      loc: `${baseUrl}/pages/${encodeURIComponent(page.slug)}`,
+      priority: 0.6,
+      changefreq: "monthly"
+    }));
+  } catch {
+    cmsUrls = [];
+  }
+  const content = buildSitemapUrlSetXML([...staticUrls, ...cmsUrls]);
+  return new Response(content, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=3600"
+    }
+  });
+};
+const route23 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader: loader$j
 }, Symbol.toStringTag, { value: "Module" }));
@@ -27079,7 +27494,7 @@ async function loader$i({
     status: 200
   });
 }
-const route23 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route24 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader: loader$i,
   productsSearchSchema
@@ -27159,7 +27574,7 @@ const collections__index = UNSAFE_withComponentProps(function ProductCollectionR
     })]
   });
 });
-const route24 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route25 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: collections__index,
   loader: loader$h
@@ -27189,58 +27604,10 @@ async function loader$g({
     status: 200
   });
 }
-const route25 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route26 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader: loader$g
 }, Symbol.toStringTag, { value: "Module" }));
-const listPosts = async function(language) {
-  const lang = language;
-  return cachified({
-    key: `list-posts-${lang}`,
-    cache: sdkCache,
-    staleWhileRevalidate: MILLIS.ONE_HOUR,
-    ttl: MILLIS.TEN_SECONDS,
-    async getFreshValue() {
-      return _listPosts(lang);
-    }
-  });
-};
-const _listPosts = async function(language = "en") {
-  const lang = language || "en";
-  const response = await sdk.client.fetch(`/store/blog/posts/${lang}`, {
-    query: {
-      limit: 10,
-      offset: 0
-    }
-  });
-  if (Array.isArray(response)) {
-    return { posts: response };
-  }
-  if (response && Array.isArray(response.posts)) {
-    return response;
-  }
-  return { posts: [] };
-};
-const normalizePostSlug$1 = (slug, fallbackId) => {
-  const cleaned = (slug || "").trim().replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+|\/+$/g, "").split("/").filter(Boolean).pop();
-  return cleaned || fallbackId || "";
-};
-const getPostBySlug = async function(slug) {
-  const cleanSlug = normalizePostSlug$1(slug);
-  if (!cleanSlug) return null;
-  const response = await sdk.client.fetch(`/store/post/${encodeURIComponent(cleanSlug)}`, {
-    query: {
-      limit: 1,
-      offset: 0
-    }
-  });
-  if (!response) return null;
-  const rawPost = response.post || response;
-  if (Array.isArray(rawPost)) {
-    return rawPost[0] || null;
-  }
-  return rawPost;
-};
 const loader$f = async ({
   request,
   params
@@ -27253,11 +27620,76 @@ const loader$f = async ({
     post: postData
   };
 };
+const meta$6 = mergeMeta(getParentMeta, getCommonMeta, ({
+  data: data2
+}) => {
+  const post = data2 == null ? void 0 : data2.post;
+  if (!post) {
+    return [{
+      title: `Không tìm thấy bài viết | ${DEFAULT_BRAND_NAME}`
+    }];
+  }
+  const title = `${post.title} | Blog ${DEFAULT_BRAND_NAME}`;
+  const description = truncateMetaDescription(post.description || post.content) || `Đọc bài viết ${post.title} trên Blog nước hoa ${DEFAULT_BRAND_NAME}.`;
+  return [{
+    title
+  }, {
+    name: "description",
+    content: description
+  }, {
+    property: "og:type",
+    content: "article"
+  }, {
+    property: "og:title",
+    content: title
+  }, {
+    property: "og:description",
+    content: description
+  }, ...post.thumbnail ? [{
+    property: "og:image",
+    content: post.thumbnail
+  }] : [], {
+    name: "twitter:card",
+    content: "summary_large_image"
+  }, {
+    name: "twitter:title",
+    content: title
+  }, {
+    name: "twitter:description",
+    content: description
+  }, ...post.thumbnail ? [{
+    name: "twitter:image",
+    content: post.thumbnail
+  }] : []];
+});
 const blogs_$slugHandle = UNSAFE_withComponentProps(function BlogsIndexRoute() {
   const {
     post
   } = useLoaderData();
+  const rootData = useRootLoaderData();
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const origin = (rootData == null ? void 0 : rootData.requestOrigin) || "https://kiraparfums.com";
+  const postUrl = post ? `${origin}/blogs/${encodeURIComponent(post.slug || post.id)}` : `${origin}/blogs`;
+  const postDescription = post ? truncateMetaDescription(post.description || post.content) : "";
+  const articleJsonLd = post ? buildArticleJsonLd({
+    title: post.title,
+    description: postDescription,
+    url: postUrl,
+    image: post.thumbnail,
+    datePublished: post.created_at,
+    dateModified: post.updated_at,
+    origin
+  }) : null;
+  const breadcrumbJsonLd = post ? buildBreadcrumbJsonLd([{
+    name: "Trang chủ",
+    url: `${origin}/`
+  }, {
+    name: "Blog",
+    url: `${origin}/blogs`
+  }, {
+    name: post.title,
+    url: postUrl
+  }]) : null;
   useEffect(() => {
     const handleScroll = () => {
       setShowBackToTop(window.scrollY > 300);
@@ -27272,7 +27704,17 @@ const blogs_$slugHandle = UNSAFE_withComponentProps(function BlogsIndexRoute() {
     });
   };
   return /* @__PURE__ */ jsxs("section", {
-    children: [/* @__PURE__ */ jsxs(Container, {
+    children: [articleJsonLd && /* @__PURE__ */ jsx("script", {
+      type: "application/ld+json",
+      dangerouslySetInnerHTML: {
+        __html: JSON.stringify(articleJsonLd)
+      }
+    }), breadcrumbJsonLd && /* @__PURE__ */ jsx("script", {
+      type: "application/ld+json",
+      dangerouslySetInnerHTML: {
+        __html: JSON.stringify(breadcrumbJsonLd)
+      }
+    }), /* @__PURE__ */ jsxs(Container, {
       className: "flex flex-col gap-10 xl:gap-12 pt-6 pb-12",
       children: [post ? /* @__PURE__ */ jsxs(Fragment, {
         children: [/* @__PURE__ */ jsxs("div", {
@@ -27357,10 +27799,11 @@ const blogs_$slugHandle = UNSAFE_withComponentProps(function BlogsIndexRoute() {
     })]
   });
 });
-const route26 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route27 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: blogs_$slugHandle,
-  loader: loader$f
+  loader: loader$f,
+  meta: meta$6
 }, Symbol.toStringTag, { value: "Module" }));
 const checkout_success = UNSAFE_withComponentProps(function CheckoutSuccessRoute() {
   const {
@@ -27385,7 +27828,7 @@ const checkout_success = UNSAFE_withComponentProps(function CheckoutSuccessRoute
     })]
   });
 });
-const route27 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route28 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: checkout_success
 }, Symbol.toStringTag, { value: "Module" }));
@@ -27396,7 +27839,7 @@ const loader$e = async ({
     status: "It's alive!!!"
   });
 };
-const route28 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route29 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader: loader$e
 }, Symbol.toStringTag, { value: "Module" }));
@@ -28915,7 +29358,7 @@ const checkout__index = UNSAFE_withComponentProps(function CheckoutIndexRoute() 
     })
   });
 });
-const route29 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route30 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: checkout__index,
   loader: loader$d
@@ -28944,6 +29387,28 @@ const loader$c = async ({
     slider_cards
   };
 };
+const meta$5 = mergeMeta(getParentMeta, getCommonMeta, () => {
+  const title = `Tất Cả Nước Hoa | ${DEFAULT_BRAND_NAME} – Nước Hoa Niche Việt Nam`;
+  const description = "Khám phá toàn bộ bộ sưu tập nước hoa niche thủ công từ Kira Parfums: Savouring, Icy, Thirsty cùng các mùi hương đặc trưng Matcha Latte, Rice Milk, Phin, Peach Milk Tea.";
+  return [{
+    title
+  }, {
+    name: "description",
+    content: description
+  }, {
+    property: "og:title",
+    content: title
+  }, {
+    property: "og:description",
+    content: description
+  }, {
+    name: "twitter:title",
+    content: title
+  }, {
+    name: "twitter:description",
+    content: description
+  }];
+});
 const products__index = UNSAFE_withComponentProps(function ProductsPage() {
   const {
     t
@@ -28956,7 +29421,10 @@ const products__index = UNSAFE_withComponentProps(function ProductsPage() {
   useScrollToProducts();
   return /* @__PURE__ */ jsxs("div", {
     className: "min-h-[max(calc(100vh-144px),_900px)] flex flex-col items-center",
-    children: [/* @__PURE__ */ jsx(HalfFanSlider, {
+    children: [/* @__PURE__ */ jsx("h1", {
+      className: "sr-only",
+      children: "Nước Hoa Kira Parfums – Tất Cả Bộ Sưu Tập"
+    }), /* @__PURE__ */ jsx(HalfFanSlider, {
       sliderCards: slider_cards,
       collectionHandles: collectionsWithProducts.map((collection) => collection.handle),
       onDisplayCardChange: setDisplayCard
@@ -28997,55 +29465,49 @@ const products__index = UNSAFE_withComponentProps(function ProductsPage() {
     })]
   });
 });
-const route30 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route31 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: products__index,
-  loader: loader$c
+  loader: loader$c,
+  meta: meta$5
 }, Symbol.toStringTag, { value: "Module" }));
 const loader$b = async () => {
   return redirect(siteSettings.favicon, {
     status: 302
   });
 };
-const route31 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route32 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader: loader$b
 }, Symbol.toStringTag, { value: "Module" }));
-const getBaseUrl$1 = (request) => {
-  try {
-    const configuredUrl = new URL((config.STOREFRONT_URL || "").trim());
-    if (configuredUrl.protocol === "http:" || configuredUrl.protocol === "https:") return configuredUrl.origin;
-  } catch {
-  }
-  return new URL(request.url).origin;
-};
 const loader$a = async ({
   request
 }) => {
-  const baseUrl = getBaseUrl$1(request);
+  const baseUrl = getStorefrontBaseUrl(request);
   const urls = [{
     loc: `${baseUrl}/sitemap-products.xml`
   }, {
     loc: `${baseUrl}/sitemap-collections.xml`
   }, {
+    loc: `${baseUrl}/sitemap-blogs.xml`
+  }, {
     loc: `${baseUrl}/sitemap-pages.xml`
   }];
-  const content = `
+  const content = `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(({
     loc
-  }) => `<sitemap><loc>${loc}</loc></sitemap>`).join("\n")}
+  }) => `  <sitemap><loc>${loc}</loc></sitemap>`).join("\n")}
 </sitemapindex>`;
   return new Response(content, {
     status: 200,
     headers: {
-      "Content-Type": "application/xml",
-      "xml-version": "1.0",
-      encoding: "UTF-8"
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=3600"
     }
   });
 };
-const route32 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route33 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader: loader$a
 }, Symbol.toStringTag, { value: "Module" }));
@@ -29071,7 +29533,7 @@ async function loader$9({
     status: 200
   });
 }
-const route33 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route34 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader: loader$9
 }, Symbol.toStringTag, { value: "Module" }));
@@ -29127,41 +29589,24 @@ const loader$8 = async ({
     request
   });
 };
-const route34 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route35 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader: loader$8
 }, Symbol.toStringTag, { value: "Module" }));
-const getBaseUrl = (request) => {
-  try {
-    const configuredUrl = new URL((config.STOREFRONT_URL || "").trim());
-    if (configuredUrl.protocol === "http:" || configuredUrl.protocol === "https:") return configuredUrl.origin;
-  } catch {
-  }
-  return new URL(request.url).origin;
-};
 const loader$7 = ({
   request
 }) => {
-  const baseUrl = getBaseUrl(request);
-  const robotText = `
-User-agent: *
-Disallow: /orders
-Disallow: /orders/
-Disallow: /checkout
-Disallow: /checkout/
-Disallow: /preview/
-Disallow: /api/
-Disallow: /_auth/
-Sitemap: ${baseUrl}/sitemap.xml
-        `;
+  const baseUrl = getStorefrontBaseUrl(request);
+  const robotText = ["User-agent: *", "Allow: /", "Disallow: /orders", "Disallow: /orders/", "Disallow: /checkout", "Disallow: /checkout/", "Disallow: /preview/", "Disallow: /api/", "Disallow: /_auth/", `Sitemap: ${baseUrl}/sitemap.xml`, ""].join("\n");
   return new Response(robotText, {
     status: 200,
     headers: {
-      "Content-Type": "text/plain"
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=3600"
     }
   });
 };
-const route35 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route36 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader: loader$7
 }, Symbol.toStringTag, { value: "Module" }));
@@ -29189,6 +29634,28 @@ const loader$6 = async ({
     posts: postsList
   };
 };
+const meta$4 = mergeMeta(getParentMeta, getCommonMeta, () => {
+  const title = `Blog Nước Hoa & Mùi Hương | ${DEFAULT_BRAND_NAME}`;
+  const description = "Đọc các bài viết chuyên sâu về nước hoa niche, cách chọn mùi hương, tầng hương và câu chuyện sáng tạo từ Kira Parfums.";
+  return [{
+    title
+  }, {
+    name: "description",
+    content: description
+  }, {
+    property: "og:title",
+    content: title
+  }, {
+    property: "og:description",
+    content: description
+  }, {
+    name: "twitter:title",
+    content: title
+  }, {
+    name: "twitter:description",
+    content: description
+  }];
+});
 const blogs__index = UNSAFE_withComponentProps(function BlogsIndexRoute2() {
   const data2 = useLoaderData();
   return /* @__PURE__ */ jsxs(Container, {
@@ -29203,7 +29670,7 @@ const blogs__index = UNSAFE_withComponentProps(function BlogsIndexRoute2() {
         children: "Blogs"
       }), /* @__PURE__ */ jsx("p", {
         className: "text-base font-montserrat font-normal text-sm xl:text-[15px] leading-normal xl:leading-[26px] text-center max-w-3xl mx-auto",
-        children: "Brings you to a cozy café on a sun-drenched morning. The scent blends rich, freshly brewed coffee with a hint of creamy vanilla and warm spices."
+        children: "Khám phá câu chuyện mùi hương, nghệ thuật điều hương và thế giới nước hoa niche độc lập từ Kira Parfums."
       })]
     }), /* @__PURE__ */ jsx("div", {
       className: "flex flex-col gap-6 xl:gap-12",
@@ -29239,10 +29706,11 @@ const blogs__index = UNSAFE_withComponentProps(function BlogsIndexRoute2() {
     })]
   });
 });
-const route36 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route37 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: blogs__index,
-  loader: loader$6
+  loader: loader$6,
+  meta: meta$4
 }, Symbol.toStringTag, { value: "Module" }));
 const action$1 = async ({
   request
@@ -29304,7 +29772,7 @@ const action$1 = async ({
     });
   }
 };
-const route37 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route38 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action: action$1
 }, Symbol.toStringTag, { value: "Module" }));
@@ -29328,7 +29796,7 @@ const cartsEmpty = UNSAFE_withComponentProps(function CartsEmpty() {
     })]
   });
 });
-const route38 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route39 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: cartsEmpty
 }, Symbol.toStringTag, { value: "Module" }));
@@ -29428,7 +29896,7 @@ const pages_$slug = UNSAFE_withComponentProps(function PagesRoute() {
     })]
   });
 });
-const route39 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route40 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: pages_$slug,
   loader: loader$5,
@@ -29461,7 +29929,7 @@ const loader$4 = async ({
     });
   }
 };
-const route40 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route41 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader: loader$4
 }, Symbol.toStringTag, { value: "Module" }));
@@ -29519,7 +29987,7 @@ const action = async ({
     });
   }
 };
-const route41 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route42 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   action,
   changeRegionSchema
@@ -29669,7 +30137,7 @@ const aboutUs = UNSAFE_withComponentProps(function IndexRoute() {
     })]
   });
 });
-const route42 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route43 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: aboutUs,
   loader: loader$3,
@@ -29835,7 +30303,7 @@ const contact = UNSAFE_withComponentProps(function Contact() {
     })
   });
 });
-const route43 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route44 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: contact
 }, Symbol.toStringTag, { value: "Module" }));
@@ -30086,7 +30554,7 @@ const stories = UNSAFE_withComponentProps(function Stories() {
     })]
   });
 });
-const route44 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route45 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: stories
 }, Symbol.toStringTag, { value: "Module" }));
@@ -30967,7 +31435,7 @@ const _index = UNSAFE_withComponentProps(function IndexRoute2() {
     }), /* @__PURE__ */ jsx(FloatingActions, {})]
   });
 });
-const route45 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route46 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: _index,
   loader: loader$2,
@@ -31061,7 +31529,7 @@ const store = UNSAFE_withComponentProps(function IndexRoute3() {
     })]
   });
 });
-const route46 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route47 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: store,
   loader: loader$1,
@@ -31070,11 +31538,11 @@ const route46 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.definePrope
 const loader = async () => {
   return redirect("/");
 };
-const route47 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const route48 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   loader
 }, Symbol.toStringTag, { value: "Module" }));
-const serverManifest = { "entry": { "module": "/assets/entry.client-CYMEGAp9.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/index-5vy5BfuQ.js"], "css": [] }, "routes": { "root": { "id": "root", "parentId": void 0, "path": "", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": true, "module": "/assets/root-IvAyRrBk.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/index-5vy5BfuQ.js", "/assets/meta-Cq-EG4Te.js", "/assets/Button-md8eSjyC.js", "/assets/ButtonLink-DzbTtgOP.js", "/assets/IconButton-BpEVL69g.js", "/assets/animation-M0B_LTcP.js", "/assets/useRegion-CaWjgLaV.js", "/assets/chevron-down-Bfu13r_H.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/clsx-B-dksMZM.js", "/assets/Image-CzSS9C1M.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/ProductPriceRange-CjWA0wJA.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/useI18n-CpJx8B7B.js", "/assets/HeaderSideNav-xIm1A01A.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/objectToFormData-CipFs2Wj.js", "/assets/index-SPYP9JZe.js", "/assets/proxy-DjVw9hWE.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/Container-C6S-kEAk.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/react-w1GVGRj8.js", "/assets/images-C3o37E60.js", "/assets/coerce-CB2Ga8Sn.js", "/assets/zod-oV8McEF0.js", "/assets/index-ZCF7Bauf.js", "/assets/debounce-ac-IC1aw.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/description-jAfERPqG.js"], "css": ["/assets/root-N_NHwo3S.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[.well-known].apple-developer-merchantid-domain-association": { "id": "routes/[.well-known].apple-developer-merchantid-domain-association", "parentId": "root", "path": ".well-known/apple-developer-merchantid-domain-association", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_.well-known_.apple-developer-merchantid-domain-association-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.remove-discount-code": { "id": "routes/api.checkout.remove-discount-code", "parentId": "root", "path": "api/checkout/remove-discount-code", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.remove-discount-code-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.shipping-methods": { "id": "routes/api.checkout.shipping-methods", "parentId": "root", "path": "api/checkout/shipping-methods", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.shipping-methods-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/collections.$collectionHandle": { "id": "routes/collections.$collectionHandle", "parentId": "root", "path": "collections/:collectionHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/collections._collectionHandle-DGJvnXRl.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductListWithPagination-DA4LyTm2.js", "/assets/HalfFanSlider-mrSkcW0q.js", "/assets/clsx-B-dksMZM.js", "/assets/pagination-with-context-EpsxavKy.js", "/assets/ProductGrid-YkyJiCor.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/images-C3o37E60.js", "/assets/useI18n-CpJx8B7B.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/index-SPYP9JZe.js", "/assets/proxy-DjVw9hWE.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/createLucideIcon-DdgD3F2S.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.account-details": { "id": "routes/api.checkout.account-details", "parentId": "root", "path": "api/checkout/account-details", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.account-details-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.billing-address": { "id": "routes/api.checkout.billing-address", "parentId": "root", "path": "api/checkout/billing-address", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.billing-address-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.payment-session": { "id": "routes/api.checkout.payment-session", "parentId": "root", "path": "api/checkout/payment-session", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.payment-session-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.newsletter-subscriptions": { "id": "routes/api.newsletter-subscriptions", "parentId": "root", "path": "api/newsletter-subscriptions", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.newsletter-subscriptions-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.create": { "id": "routes/api.cart.line-items.create", "parentId": "root", "path": "api/cart/line-items/create", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.create-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.delete": { "id": "routes/api.cart.line-items.delete", "parentId": "root", "path": "api/cart/line-items/delete", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.delete-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.update": { "id": "routes/api.cart.line-items.update", "parentId": "root", "path": "api/cart/line-items/update", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.update-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.discount-code": { "id": "routes/api.checkout.discount-code", "parentId": "root", "path": "api/checkout/discount-code", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.discount-code-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.product-reviews.create": { "id": "routes/api.product-reviews.create", "parentId": "root", "path": "api/product-reviews/create", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.product-reviews.create-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/categories.$categoryHandle": { "id": "routes/categories.$categoryHandle", "parentId": "root", "path": "categories/:categoryHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/categories._categoryHandle-EolgwRPp.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductListWithPagination-DA4LyTm2.js", "/assets/clsx-B-dksMZM.js", "/assets/pagination-with-context-EpsxavKy.js", "/assets/ProductGrid-YkyJiCor.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/images-C3o37E60.js", "/assets/useI18n-CpJx8B7B.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-collections.xml]": { "id": "routes/[sitemap-collections.xml]", "parentId": "root", "path": "sitemap-collections.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-collections.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.contact-info": { "id": "routes/api.checkout.contact-info", "parentId": "root", "path": "api/checkout/contact-info", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.contact-info-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/orders_.$orderId.reviews": { "id": "routes/orders_.$orderId.reviews", "parentId": "root", "path": "orders/:orderId/reviews", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/orders_._orderId.reviews-B2nQZQ4_.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ButtonLink-DzbTtgOP.js", "/assets/Container-C6S-kEAk.js", "/assets/Image-CzSS9C1M.js", "/assets/clsx-B-dksMZM.js", "/assets/FormError-CtRGlTe9.js", "/assets/Button-md8eSjyC.js", "/assets/zod-oV8McEF0.js", "/assets/index-ZCF7Bauf.js", "/assets/SubmitButton-Dxl5E_Z3.js", "/assets/LightboxGallery-Bo8sLdFn.js", "/assets/IconButton-BpEVL69g.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/images-C3o37E60.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/index-5vy5BfuQ.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/debounce-ac-IC1aw.js"], "css": ["/assets/LightboxGallery-CmTMRrEE.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/products.$productHandle": { "id": "routes/products.$productHandle", "parentId": "root", "path": "products/:productHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/products._productHandle-BHk89oj0.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ProductList-CKUI26g3.js", "/assets/Button-md8eSjyC.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js", "/assets/SubmitButton-Dxl5E_Z3.js", "/assets/coerce-CB2Ga8Sn.js", "/assets/Image-CzSS9C1M.js", "/assets/LightboxGallery-Bo8sLdFn.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/tabs-BobOigMd.js", "/assets/ChevronLeftIcon-yll_4VUp.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/description-jAfERPqG.js", "/assets/index-5vy5BfuQ.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/index-ZCF7Bauf.js", "/assets/ProductPriceRange-CjWA0wJA.js", "/assets/pagination-with-context-EpsxavKy.js", "/assets/animation-M0B_LTcP.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/zod-oV8McEF0.js", "/assets/useI18n-CpJx8B7B.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/images-C3o37E60.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/IconButton-BpEVL69g.js", "/assets/debounce-ac-IC1aw.js", "/assets/meta-Cq-EG4Te.js"], "css": ["/assets/LightboxGallery-CmTMRrEE.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-products.xml]": { "id": "routes/[sitemap-products.xml]", "parentId": "root", "path": "sitemap-products.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-products.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.complete": { "id": "routes/api.checkout.complete", "parentId": "root", "path": "api/checkout/complete", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.complete-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.express": { "id": "routes/api.checkout.express", "parentId": "root", "path": "api/checkout/express", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.express-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-pages.xml]": { "id": "routes/[sitemap-pages.xml]", "parentId": "root", "path": "sitemap-pages.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-pages.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.products.search": { "id": "routes/api.products.search", "parentId": "root", "path": "api/products/search", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.products.search-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/collections._index": { "id": "routes/collections._index", "parentId": "root", "path": "collections", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/collections._index-Cm9fXo_W.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductGrid-YkyJiCor.js", "/assets/useI18n-CpJx8B7B.js", "/assets/clsx-B-dksMZM.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/images-C3o37E60.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.bank-accounts": { "id": "routes/api.bank-accounts", "parentId": "root", "path": "api/bank-accounts", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.bank-accounts-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/blogs.$slugHandle": { "id": "routes/blogs.$slugHandle", "parentId": "root", "path": "blogs/:slugHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/blogs._slugHandle-Dq-4KMb9.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/checkout.success": { "id": "routes/checkout.success", "parentId": "root", "path": "checkout/success", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/checkout.success-3EIjyJEU.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ProductList-CKUI26g3.js", "/assets/useI18n-CpJx8B7B.js", "/assets/Container-C6S-kEAk.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/clsx-B-dksMZM.js", "/assets/IconButton-BpEVL69g.js", "/assets/Button-md8eSjyC.js", "/assets/debounce-ac-IC1aw.js", "/assets/images-C3o37E60.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/tabs-BobOigMd.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.health.live": { "id": "routes/api.health.live", "parentId": "root", "path": "api/health/live", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.health.live-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/checkout._index": { "id": "routes/checkout._index", "parentId": "root", "path": "checkout", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/checkout._index-CODXU4VU.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/useI18n-CpJx8B7B.js", "/assets/FormError-CtRGlTe9.js", "/assets/useRegion-CaWjgLaV.js", "/assets/Button-md8eSjyC.js", "/assets/clsx-B-dksMZM.js", "/assets/objectToFormData-CipFs2Wj.js", "/assets/zod-oV8McEF0.js", "/assets/index-ZCF7Bauf.js", "/assets/SubmitButton-Dxl5E_Z3.js", "/assets/index-5vy5BfuQ.js", "/assets/chevron-down-Bfu13r_H.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/ButtonLink-DzbTtgOP.js", "/assets/tabs-BobOigMd.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/images-C3o37E60.js", "/assets/coerce-CB2Ga8Sn.js", "/assets/debounce-ac-IC1aw.js", "/assets/use-is-mounted-B1cmrlfR.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/products._index": { "id": "routes/products._index", "parentId": "root", "path": "products", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/products._index-Bvyv460K.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/useI18n-CpJx8B7B.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductGrid-YkyJiCor.js", "/assets/HalfFanSlider-mrSkcW0q.js", "/assets/clsx-B-dksMZM.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/images-C3o37E60.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/index-SPYP9JZe.js", "/assets/proxy-DjVw9hWE.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/createLucideIcon-DdgD3F2S.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[favicon.ico]": { "id": "routes/[favicon.ico]", "parentId": "root", "path": "favicon.ico", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_favicon.ico_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap.xml]": { "id": "routes/[sitemap.xml]", "parentId": "root", "path": "sitemap.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.locations": { "id": "routes/api.locations", "parentId": "root", "path": "api/locations", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.locations-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.page-data": { "id": "routes/api.page-data", "parentId": "root", "path": "api/page-data", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.page-data-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[robots.txt]": { "id": "routes/[robots.txt]", "parentId": "root", "path": "robots.txt", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_robots.txt_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/blogs._index": { "id": "routes/blogs._index", "parentId": "root", "path": "blogs", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/blogs._index-Cee57FHW.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.contact": { "id": "routes/api.contact", "parentId": "root", "path": "api/contact", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.contact-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/carts-empty": { "id": "routes/carts-empty", "parentId": "root", "path": "carts-empty", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/carts-empty-BQ6JswZ7.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ProductList-CKUI26g3.js", "/assets/useI18n-CpJx8B7B.js", "/assets/Container-C6S-kEAk.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/clsx-B-dksMZM.js", "/assets/IconButton-BpEVL69g.js", "/assets/Button-md8eSjyC.js", "/assets/debounce-ac-IC1aw.js", "/assets/images-C3o37E60.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/tabs-BobOigMd.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/pages.$slug": { "id": "routes/pages.$slug", "parentId": "root", "path": "pages/:slug", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/pages._slug-Dau-hT-C.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.popups": { "id": "routes/api.popups", "parentId": "root", "path": "api/popups", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.popups-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.region": { "id": "routes/api.region", "parentId": "root", "path": "api/region", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.region-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/about-us": { "id": "routes/about-us", "parentId": "root", "path": "about-us", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/about-us-I9-iNrhz.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/Button-md8eSjyC.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/clsx-B-dksMZM.js", "/assets/page-DK2knA59.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/contact": { "id": "routes/contact", "parentId": "root", "path": "contact", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/contact-DqyF8Swd.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/zod-oV8McEF0.js", "/assets/Container-C6S-kEAk.js", "/assets/useI18n-CpJx8B7B.js", "/assets/ProductList-CKUI26g3.js", "/assets/clsx-B-dksMZM.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/IconButton-BpEVL69g.js", "/assets/Button-md8eSjyC.js", "/assets/debounce-ac-IC1aw.js", "/assets/images-C3o37E60.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/tabs-BobOigMd.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/stories": { "id": "routes/stories", "parentId": "root", "path": "stories", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/stories-DQHZmOTX.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/clsx-B-dksMZM.js", "/assets/react-w1GVGRj8.js", "/assets/useI18n-CpJx8B7B.js", "/assets/ChevronLeftIcon-yll_4VUp.js", "/assets/proxy-DjVw9hWE.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/_index": { "id": "routes/_index", "parentId": "root", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/_index-DdXC20su.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/react-w1GVGRj8.js", "/assets/HalfFanSlider-mrSkcW0q.js", "/assets/useI18n-CpJx8B7B.js", "/assets/HeaderSideNav-xIm1A01A.js", "/assets/animation-M0B_LTcP.js", "/assets/clsx-B-dksMZM.js", "/assets/useRegion-CaWjgLaV.js", "/assets/objectToFormData-CipFs2Wj.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/page-DK2knA59.js", "/assets/proxy-DjVw9hWE.js", "/assets/index-SPYP9JZe.js", "/assets/images-C3o37E60.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/index-5vy5BfuQ.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/description-jAfERPqG.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/store": { "id": "routes/store", "parentId": "root", "path": "store", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/store-CCWat53u.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/page-DK2knA59.js", "/assets/clsx-B-dksMZM.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/$": { "id": "routes/$", "parentId": "root", "path": "*", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 } }, "url": "/assets/manifest-86fcd94f.js", "version": "86fcd94f", "sri": void 0 };
+const serverManifest = { "entry": { "module": "/assets/entry.client-tSa9lLJ8.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/index-oWi5YJsH.js"], "css": [] }, "routes": { "root": { "id": "root", "parentId": void 0, "path": "", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": true, "module": "/assets/root-2nPBWW6A.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/index-oWi5YJsH.js", "/assets/meta-Cq-EG4Te.js", "/assets/seo-CSUnTzFg.js", "/assets/Button-Q36-99GZ.js", "/assets/ButtonLink-BEFZ6jtF.js", "/assets/IconButton-CFXQX11V.js", "/assets/animation-BVG87StC.js", "/assets/useRegion-Cd3T8wee.js", "/assets/chevron-down-K5qGkoCt.js", "/assets/prices-BsCCKXy6.js", "/assets/clsx-B-dksMZM.js", "/assets/Image-MQsZL1PI.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/ProductPriceRange-C8gP0NjV.js", "/assets/ProductThumbnail-DLpVC-nD.js", "/assets/useI18n-vT9JrMVh.js", "/assets/HeaderSideNav-BEu_GEED.js", "/assets/useIsMobile-BLzxPIJp.js", "/assets/objectToFormData-YeLD1iDS.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/index-DYeBtwtL.js", "/assets/proxy-DZ7Oc82t.js", "/assets/createLucideIcon-DnZ3Iuz_.js", "/assets/Container-CzYD0jGv.js", "/assets/URLAwareNavLink-_25wiUlH.js", "/assets/react-vM2RSNGl.js", "/assets/merge-DdOYBkje.js", "/assets/isObject-aoPVxllS.js", "/assets/coerce-DAUz-UZ6.js", "/assets/zod-DPulhs1U.js", "/assets/index-BABUl00F.js", "/assets/PlusIcon-DXinj5Sk.js", "/assets/debounce-CbgyXWxb.js", "/assets/images-DKaq2Ly0.js", "/assets/use-is-mounted-xzkN2JGi.js", "/assets/description-BpmRnKrN.js"], "css": ["/assets/root-N_NHwo3S.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[.well-known].apple-developer-merchantid-domain-association": { "id": "routes/[.well-known].apple-developer-merchantid-domain-association", "parentId": "root", "path": ".well-known/apple-developer-merchantid-domain-association", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_.well-known_.apple-developer-merchantid-domain-association-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.remove-discount-code": { "id": "routes/api.checkout.remove-discount-code", "parentId": "root", "path": "api/checkout/remove-discount-code", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.remove-discount-code-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.shipping-methods": { "id": "routes/api.checkout.shipping-methods", "parentId": "root", "path": "api/checkout/shipping-methods", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.shipping-methods-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/collections.$collectionHandle": { "id": "routes/collections.$collectionHandle", "parentId": "root", "path": "collections/:collectionHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/collections._collectionHandle-BN8HJ5C3.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/Container-CzYD0jGv.js", "/assets/ProductListWithPagination-DnsHU_sc.js", "/assets/HalfFanSlider-DnlaBZ9N.js", "/assets/meta-Cq-EG4Te.js", "/assets/seo-CSUnTzFg.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/clsx-B-dksMZM.js", "/assets/pagination-with-context-VFevVR-k.js", "/assets/ProductGrid-4CgT4jms.js", "/assets/ProductListItem-wYznTrsY.js", "/assets/useRegion-Cd3T8wee.js", "/assets/ProductThumbnail-DLpVC-nD.js", "/assets/animation-BVG87StC.js", "/assets/merge-DdOYBkje.js", "/assets/isObject-aoPVxllS.js", "/assets/useI18n-vT9JrMVh.js", "/assets/PlusIcon-DXinj5Sk.js", "/assets/prices-BsCCKXy6.js", "/assets/Image-MQsZL1PI.js", "/assets/images-DKaq2Ly0.js", "/assets/URLAwareNavLink-_25wiUlH.js", "/assets/ArrowRightIcon-nU4R5RQZ.js", "/assets/index-DYeBtwtL.js", "/assets/proxy-DZ7Oc82t.js", "/assets/useIsMobile-BLzxPIJp.js", "/assets/createLucideIcon-DnZ3Iuz_.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.account-details": { "id": "routes/api.checkout.account-details", "parentId": "root", "path": "api/checkout/account-details", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.account-details-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.billing-address": { "id": "routes/api.checkout.billing-address", "parentId": "root", "path": "api/checkout/billing-address", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.billing-address-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.payment-session": { "id": "routes/api.checkout.payment-session", "parentId": "root", "path": "api/checkout/payment-session", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.payment-session-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.newsletter-subscriptions": { "id": "routes/api.newsletter-subscriptions", "parentId": "root", "path": "api/newsletter-subscriptions", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.newsletter-subscriptions-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.create": { "id": "routes/api.cart.line-items.create", "parentId": "root", "path": "api/cart/line-items/create", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.create-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.delete": { "id": "routes/api.cart.line-items.delete", "parentId": "root", "path": "api/cart/line-items/delete", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.delete-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.update": { "id": "routes/api.cart.line-items.update", "parentId": "root", "path": "api/cart/line-items/update", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.update-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.discount-code": { "id": "routes/api.checkout.discount-code", "parentId": "root", "path": "api/checkout/discount-code", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.discount-code-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.product-reviews.create": { "id": "routes/api.product-reviews.create", "parentId": "root", "path": "api/product-reviews/create", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.product-reviews.create-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/categories.$categoryHandle": { "id": "routes/categories.$categoryHandle", "parentId": "root", "path": "categories/:categoryHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/categories._categoryHandle-9McaX6SM.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/Container-CzYD0jGv.js", "/assets/ProductListWithPagination-DnsHU_sc.js", "/assets/clsx-B-dksMZM.js", "/assets/pagination-with-context-VFevVR-k.js", "/assets/ProductGrid-4CgT4jms.js", "/assets/ProductListItem-wYznTrsY.js", "/assets/useRegion-Cd3T8wee.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/ProductThumbnail-DLpVC-nD.js", "/assets/animation-BVG87StC.js", "/assets/merge-DdOYBkje.js", "/assets/isObject-aoPVxllS.js", "/assets/useI18n-vT9JrMVh.js", "/assets/PlusIcon-DXinj5Sk.js", "/assets/prices-BsCCKXy6.js", "/assets/Image-MQsZL1PI.js", "/assets/images-DKaq2Ly0.js", "/assets/URLAwareNavLink-_25wiUlH.js", "/assets/ArrowRightIcon-nU4R5RQZ.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-collections.xml]": { "id": "routes/[sitemap-collections.xml]", "parentId": "root", "path": "sitemap-collections.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-collections.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.contact-info": { "id": "routes/api.checkout.contact-info", "parentId": "root", "path": "api/checkout/contact-info", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.contact-info-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/orders_.$orderId.reviews": { "id": "routes/orders_.$orderId.reviews", "parentId": "root", "path": "orders/:orderId/reviews", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/orders_._orderId.reviews-vzYcKWDF.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/Button-Q36-99GZ.js", "/assets/ButtonLink-BEFZ6jtF.js", "/assets/Container-CzYD0jGv.js", "/assets/Image-MQsZL1PI.js", "/assets/clsx-B-dksMZM.js", "/assets/FormError-BtOJU9mr.js", "/assets/zod-DPulhs1U.js", "/assets/index-BABUl00F.js", "/assets/SubmitButton-DyihN-le.js", "/assets/LightboxGallery-1wv8RWMr.js", "/assets/IconButton-CFXQX11V.js", "/assets/useScrollArrows-CqEoqXrp.js", "/assets/images-DKaq2Ly0.js", "/assets/createLucideIcon-DnZ3Iuz_.js", "/assets/index-oWi5YJsH.js", "/assets/ArrowRightIcon-nU4R5RQZ.js", "/assets/debounce-CbgyXWxb.js", "/assets/isObject-aoPVxllS.js"], "css": ["/assets/LightboxGallery-CmTMRrEE.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/products.$productHandle": { "id": "routes/products.$productHandle", "parentId": "root", "path": "products/:productHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/products._productHandle-C4aSn22h.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/ProductList-4tih_jVt.js", "/assets/Button-Q36-99GZ.js", "/assets/Container-CzYD0jGv.js", "/assets/clsx-B-dksMZM.js", "/assets/SubmitButton-DyihN-le.js", "/assets/coerce-DAUz-UZ6.js", "/assets/Image-MQsZL1PI.js", "/assets/LightboxGallery-1wv8RWMr.js", "/assets/useScrollArrows-CqEoqXrp.js", "/assets/ProductThumbnail-DLpVC-nD.js", "/assets/tabs-DPeD2Ehr.js", "/assets/ChevronLeftIcon-Dt4dODV2.js", "/assets/use-is-mounted-xzkN2JGi.js", "/assets/description-BpmRnKrN.js", "/assets/index-oWi5YJsH.js", "/assets/prices-BsCCKXy6.js", "/assets/index-BABUl00F.js", "/assets/ProductPriceRange-C8gP0NjV.js", "/assets/pagination-with-context-VFevVR-k.js", "/assets/animation-BVG87StC.js", "/assets/ProductListItem-wYznTrsY.js", "/assets/useRegion-Cd3T8wee.js", "/assets/zod-DPulhs1U.js", "/assets/useI18n-vT9JrMVh.js", "/assets/seo-CSUnTzFg.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BLzxPIJp.js", "/assets/PlusIcon-DXinj5Sk.js", "/assets/images-DKaq2Ly0.js", "/assets/ArrowRightIcon-nU4R5RQZ.js", "/assets/IconButton-CFXQX11V.js", "/assets/debounce-CbgyXWxb.js", "/assets/isObject-aoPVxllS.js", "/assets/merge-DdOYBkje.js", "/assets/meta-Cq-EG4Te.js"], "css": ["/assets/LightboxGallery-CmTMRrEE.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-products.xml]": { "id": "routes/[sitemap-products.xml]", "parentId": "root", "path": "sitemap-products.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-products.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.complete": { "id": "routes/api.checkout.complete", "parentId": "root", "path": "api/checkout/complete", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.complete-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.express": { "id": "routes/api.checkout.express", "parentId": "root", "path": "api/checkout/express", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.express-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-blogs.xml]": { "id": "routes/[sitemap-blogs.xml]", "parentId": "root", "path": "sitemap-blogs.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-blogs.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-pages.xml]": { "id": "routes/[sitemap-pages.xml]", "parentId": "root", "path": "sitemap-pages.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-pages.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.products.search": { "id": "routes/api.products.search", "parentId": "root", "path": "api/products/search", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.products.search-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/collections._index": { "id": "routes/collections._index", "parentId": "root", "path": "collections", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/collections._index-CjeJ-FBP.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/Container-CzYD0jGv.js", "/assets/ProductGrid-4CgT4jms.js", "/assets/useI18n-vT9JrMVh.js", "/assets/clsx-B-dksMZM.js", "/assets/ProductListItem-wYznTrsY.js", "/assets/useRegion-Cd3T8wee.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/ProductThumbnail-DLpVC-nD.js", "/assets/animation-BVG87StC.js", "/assets/merge-DdOYBkje.js", "/assets/isObject-aoPVxllS.js", "/assets/PlusIcon-DXinj5Sk.js", "/assets/prices-BsCCKXy6.js", "/assets/Image-MQsZL1PI.js", "/assets/images-DKaq2Ly0.js", "/assets/URLAwareNavLink-_25wiUlH.js", "/assets/ArrowRightIcon-nU4R5RQZ.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.bank-accounts": { "id": "routes/api.bank-accounts", "parentId": "root", "path": "api/bank-accounts", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.bank-accounts-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/blogs.$slugHandle": { "id": "routes/blogs.$slugHandle", "parentId": "root", "path": "blogs/:slugHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/blogs._slugHandle-DJHBT5cH.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/Container-CzYD0jGv.js", "/assets/clsx-B-dksMZM.js", "/assets/meta-Cq-EG4Te.js", "/assets/seo-CSUnTzFg.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/prices-BsCCKXy6.js", "/assets/isObject-aoPVxllS.js", "/assets/merge-DdOYBkje.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/checkout.success": { "id": "routes/checkout.success", "parentId": "root", "path": "checkout/success", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/checkout.success-D77ohYyR.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/ProductList-4tih_jVt.js", "/assets/useI18n-vT9JrMVh.js", "/assets/Container-CzYD0jGv.js", "/assets/useScrollArrows-CqEoqXrp.js", "/assets/ArrowRightIcon-nU4R5RQZ.js", "/assets/clsx-B-dksMZM.js", "/assets/IconButton-CFXQX11V.js", "/assets/Button-Q36-99GZ.js", "/assets/debounce-CbgyXWxb.js", "/assets/isObject-aoPVxllS.js", "/assets/ProductListItem-wYznTrsY.js", "/assets/useRegion-Cd3T8wee.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/ProductThumbnail-DLpVC-nD.js", "/assets/animation-BVG87StC.js", "/assets/merge-DdOYBkje.js", "/assets/PlusIcon-DXinj5Sk.js", "/assets/prices-BsCCKXy6.js", "/assets/Image-MQsZL1PI.js", "/assets/images-DKaq2Ly0.js", "/assets/tabs-DPeD2Ehr.js", "/assets/use-is-mounted-xzkN2JGi.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BLzxPIJp.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.health.live": { "id": "routes/api.health.live", "parentId": "root", "path": "api/health/live", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.health.live-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/checkout._index": { "id": "routes/checkout._index", "parentId": "root", "path": "checkout", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/checkout._index-Co8tv_Ju.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/useI18n-vT9JrMVh.js", "/assets/FormError-BtOJU9mr.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/useRegion-Cd3T8wee.js", "/assets/Button-Q36-99GZ.js", "/assets/clsx-B-dksMZM.js", "/assets/objectToFormData-YeLD1iDS.js", "/assets/zod-DPulhs1U.js", "/assets/index-BABUl00F.js", "/assets/SubmitButton-DyihN-le.js", "/assets/index-oWi5YJsH.js", "/assets/chevron-down-K5qGkoCt.js", "/assets/prices-BsCCKXy6.js", "/assets/Image-MQsZL1PI.js", "/assets/ButtonLink-BEFZ6jtF.js", "/assets/tabs-DPeD2Ehr.js", "/assets/createLucideIcon-DnZ3Iuz_.js", "/assets/coerce-DAUz-UZ6.js", "/assets/PlusIcon-DXinj5Sk.js", "/assets/debounce-CbgyXWxb.js", "/assets/isObject-aoPVxllS.js", "/assets/merge-DdOYBkje.js", "/assets/images-DKaq2Ly0.js", "/assets/use-is-mounted-xzkN2JGi.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/products._index": { "id": "routes/products._index", "parentId": "root", "path": "products", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/products._index-USStAh9H.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/meta-Cq-EG4Te.js", "/assets/seo-CSUnTzFg.js", "/assets/useI18n-vT9JrMVh.js", "/assets/Container-CzYD0jGv.js", "/assets/ProductGrid-4CgT4jms.js", "/assets/HalfFanSlider-DnlaBZ9N.js", "/assets/prices-BsCCKXy6.js", "/assets/isObject-aoPVxllS.js", "/assets/merge-DdOYBkje.js", "/assets/clsx-B-dksMZM.js", "/assets/ProductListItem-wYznTrsY.js", "/assets/useRegion-Cd3T8wee.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/ProductThumbnail-DLpVC-nD.js", "/assets/animation-BVG87StC.js", "/assets/PlusIcon-DXinj5Sk.js", "/assets/Image-MQsZL1PI.js", "/assets/images-DKaq2Ly0.js", "/assets/URLAwareNavLink-_25wiUlH.js", "/assets/ArrowRightIcon-nU4R5RQZ.js", "/assets/index-DYeBtwtL.js", "/assets/proxy-DZ7Oc82t.js", "/assets/useIsMobile-BLzxPIJp.js", "/assets/createLucideIcon-DnZ3Iuz_.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[favicon.ico]": { "id": "routes/[favicon.ico]", "parentId": "root", "path": "favicon.ico", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_favicon.ico_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap.xml]": { "id": "routes/[sitemap.xml]", "parentId": "root", "path": "sitemap.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.locations": { "id": "routes/api.locations", "parentId": "root", "path": "api/locations", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.locations-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.page-data": { "id": "routes/api.page-data", "parentId": "root", "path": "api/page-data", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.page-data-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[robots.txt]": { "id": "routes/[robots.txt]", "parentId": "root", "path": "robots.txt", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_robots.txt_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/blogs._index": { "id": "routes/blogs._index", "parentId": "root", "path": "blogs", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/blogs._index-XgovolpH.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/Container-CzYD0jGv.js", "/assets/clsx-B-dksMZM.js", "/assets/meta-Cq-EG4Te.js", "/assets/seo-CSUnTzFg.js", "/assets/prices-BsCCKXy6.js", "/assets/isObject-aoPVxllS.js", "/assets/merge-DdOYBkje.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.contact": { "id": "routes/api.contact", "parentId": "root", "path": "api/contact", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.contact-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/carts-empty": { "id": "routes/carts-empty", "parentId": "root", "path": "carts-empty", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/carts-empty-D5fkEjkQ.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/ProductList-4tih_jVt.js", "/assets/useI18n-vT9JrMVh.js", "/assets/Container-CzYD0jGv.js", "/assets/useScrollArrows-CqEoqXrp.js", "/assets/ArrowRightIcon-nU4R5RQZ.js", "/assets/clsx-B-dksMZM.js", "/assets/IconButton-CFXQX11V.js", "/assets/Button-Q36-99GZ.js", "/assets/debounce-CbgyXWxb.js", "/assets/isObject-aoPVxllS.js", "/assets/ProductListItem-wYznTrsY.js", "/assets/useRegion-Cd3T8wee.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/ProductThumbnail-DLpVC-nD.js", "/assets/animation-BVG87StC.js", "/assets/merge-DdOYBkje.js", "/assets/PlusIcon-DXinj5Sk.js", "/assets/prices-BsCCKXy6.js", "/assets/Image-MQsZL1PI.js", "/assets/images-DKaq2Ly0.js", "/assets/tabs-DPeD2Ehr.js", "/assets/use-is-mounted-xzkN2JGi.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BLzxPIJp.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/pages.$slug": { "id": "routes/pages.$slug", "parentId": "root", "path": "pages/:slug", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/pages._slug-D09NSE0l.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/Container-CzYD0jGv.js", "/assets/clsx-B-dksMZM.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.popups": { "id": "routes/api.popups", "parentId": "root", "path": "api/popups", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.popups-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.region": { "id": "routes/api.region", "parentId": "root", "path": "api/region", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.region-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/about-us": { "id": "routes/about-us", "parentId": "root", "path": "about-us", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/about-us-Bycw3XrU.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/Container-CzYD0jGv.js", "/assets/Button-Q36-99GZ.js", "/assets/URLAwareNavLink-_25wiUlH.js", "/assets/clsx-B-dksMZM.js", "/assets/page-DK2knA59.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/contact": { "id": "routes/contact", "parentId": "root", "path": "contact", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/contact-BpWGPU3S.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/zod-DPulhs1U.js", "/assets/Container-CzYD0jGv.js", "/assets/useI18n-vT9JrMVh.js", "/assets/ProductList-4tih_jVt.js", "/assets/clsx-B-dksMZM.js", "/assets/useScrollArrows-CqEoqXrp.js", "/assets/ArrowRightIcon-nU4R5RQZ.js", "/assets/IconButton-CFXQX11V.js", "/assets/Button-Q36-99GZ.js", "/assets/debounce-CbgyXWxb.js", "/assets/isObject-aoPVxllS.js", "/assets/ProductListItem-wYznTrsY.js", "/assets/useRegion-Cd3T8wee.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/ProductThumbnail-DLpVC-nD.js", "/assets/animation-BVG87StC.js", "/assets/merge-DdOYBkje.js", "/assets/PlusIcon-DXinj5Sk.js", "/assets/prices-BsCCKXy6.js", "/assets/Image-MQsZL1PI.js", "/assets/images-DKaq2Ly0.js", "/assets/tabs-DPeD2Ehr.js", "/assets/use-is-mounted-xzkN2JGi.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BLzxPIJp.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/stories": { "id": "routes/stories", "parentId": "root", "path": "stories", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/stories-ha-vQO72.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/clsx-B-dksMZM.js", "/assets/react-vM2RSNGl.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/useI18n-vT9JrMVh.js", "/assets/ChevronLeftIcon-Dt4dODV2.js", "/assets/proxy-DZ7Oc82t.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/_index": { "id": "routes/_index", "parentId": "root", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/_index-6pKZp_6N.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/react-vM2RSNGl.js", "/assets/HalfFanSlider-DnlaBZ9N.js", "/assets/useI18n-vT9JrMVh.js", "/assets/HeaderSideNav-BEu_GEED.js", "/assets/animation-BVG87StC.js", "/assets/clsx-B-dksMZM.js", "/assets/useRegion-Cd3T8wee.js", "/assets/objectToFormData-YeLD1iDS.js", "/assets/useIsMobile-BLzxPIJp.js", "/assets/page-DK2knA59.js", "/assets/proxy-DZ7Oc82t.js", "/assets/index-DYeBtwtL.js", "/assets/images-DKaq2Ly0.js", "/assets/createLucideIcon-DnZ3Iuz_.js", "/assets/useRootLoaderData-DuO6uhnA.js", "/assets/index-oWi5YJsH.js", "/assets/URLAwareNavLink-_25wiUlH.js", "/assets/use-is-mounted-xzkN2JGi.js", "/assets/description-BpmRnKrN.js", "/assets/merge-DdOYBkje.js", "/assets/isObject-aoPVxllS.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/store": { "id": "routes/store", "parentId": "root", "path": "store", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/store-BdjbLV5D.js", "imports": ["/assets/chunk-62JRHF6Z-B_Jl3SS9.js", "/assets/Container-CzYD0jGv.js", "/assets/page-DK2knA59.js", "/assets/clsx-B-dksMZM.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/$": { "id": "routes/$", "parentId": "root", "path": "*", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 } }, "url": "/assets/manifest-2292a27c.js", "version": "2292a27c", "sri": void 0 };
 const assetsBuildDirectory = "build/client";
 const basename = "/";
 const future = { "unstable_optimizeDeps": false, "v8_passThroughRequests": false, "v8_trailingSlashAwareDataRequests": false, "unstable_previewServerPrerendering": false, "v8_middleware": false, "v8_splitRouteModules": false, "v8_viteEnvironmentApi": false };
@@ -31261,13 +31729,21 @@ const routes = {
     caseSensitive: void 0,
     module: route21
   },
+  "routes/[sitemap-blogs.xml]": {
+    id: "routes/[sitemap-blogs.xml]",
+    parentId: "root",
+    path: "sitemap-blogs.xml",
+    index: void 0,
+    caseSensitive: void 0,
+    module: route22
+  },
   "routes/[sitemap-pages.xml]": {
     id: "routes/[sitemap-pages.xml]",
     parentId: "root",
     path: "sitemap-pages.xml",
     index: void 0,
     caseSensitive: void 0,
-    module: route22
+    module: route23
   },
   "routes/api.products.search": {
     id: "routes/api.products.search",
@@ -31275,7 +31751,7 @@ const routes = {
     path: "api/products/search",
     index: void 0,
     caseSensitive: void 0,
-    module: route23
+    module: route24
   },
   "routes/collections._index": {
     id: "routes/collections._index",
@@ -31283,7 +31759,7 @@ const routes = {
     path: "collections",
     index: true,
     caseSensitive: void 0,
-    module: route24
+    module: route25
   },
   "routes/api.bank-accounts": {
     id: "routes/api.bank-accounts",
@@ -31291,7 +31767,7 @@ const routes = {
     path: "api/bank-accounts",
     index: void 0,
     caseSensitive: void 0,
-    module: route25
+    module: route26
   },
   "routes/blogs.$slugHandle": {
     id: "routes/blogs.$slugHandle",
@@ -31299,7 +31775,7 @@ const routes = {
     path: "blogs/:slugHandle",
     index: void 0,
     caseSensitive: void 0,
-    module: route26
+    module: route27
   },
   "routes/checkout.success": {
     id: "routes/checkout.success",
@@ -31307,7 +31783,7 @@ const routes = {
     path: "checkout/success",
     index: void 0,
     caseSensitive: void 0,
-    module: route27
+    module: route28
   },
   "routes/api.health.live": {
     id: "routes/api.health.live",
@@ -31315,7 +31791,7 @@ const routes = {
     path: "api/health/live",
     index: void 0,
     caseSensitive: void 0,
-    module: route28
+    module: route29
   },
   "routes/checkout._index": {
     id: "routes/checkout._index",
@@ -31323,7 +31799,7 @@ const routes = {
     path: "checkout",
     index: true,
     caseSensitive: void 0,
-    module: route29
+    module: route30
   },
   "routes/products._index": {
     id: "routes/products._index",
@@ -31331,7 +31807,7 @@ const routes = {
     path: "products",
     index: true,
     caseSensitive: void 0,
-    module: route30
+    module: route31
   },
   "routes/[favicon.ico]": {
     id: "routes/[favicon.ico]",
@@ -31339,7 +31815,7 @@ const routes = {
     path: "favicon.ico",
     index: void 0,
     caseSensitive: void 0,
-    module: route31
+    module: route32
   },
   "routes/[sitemap.xml]": {
     id: "routes/[sitemap.xml]",
@@ -31347,7 +31823,7 @@ const routes = {
     path: "sitemap.xml",
     index: void 0,
     caseSensitive: void 0,
-    module: route32
+    module: route33
   },
   "routes/api.locations": {
     id: "routes/api.locations",
@@ -31355,7 +31831,7 @@ const routes = {
     path: "api/locations",
     index: void 0,
     caseSensitive: void 0,
-    module: route33
+    module: route34
   },
   "routes/api.page-data": {
     id: "routes/api.page-data",
@@ -31363,7 +31839,7 @@ const routes = {
     path: "api/page-data",
     index: void 0,
     caseSensitive: void 0,
-    module: route34
+    module: route35
   },
   "routes/[robots.txt]": {
     id: "routes/[robots.txt]",
@@ -31371,7 +31847,7 @@ const routes = {
     path: "robots.txt",
     index: void 0,
     caseSensitive: void 0,
-    module: route35
+    module: route36
   },
   "routes/blogs._index": {
     id: "routes/blogs._index",
@@ -31379,7 +31855,7 @@ const routes = {
     path: "blogs",
     index: true,
     caseSensitive: void 0,
-    module: route36
+    module: route37
   },
   "routes/api.contact": {
     id: "routes/api.contact",
@@ -31387,7 +31863,7 @@ const routes = {
     path: "api/contact",
     index: void 0,
     caseSensitive: void 0,
-    module: route37
+    module: route38
   },
   "routes/carts-empty": {
     id: "routes/carts-empty",
@@ -31395,7 +31871,7 @@ const routes = {
     path: "carts-empty",
     index: void 0,
     caseSensitive: void 0,
-    module: route38
+    module: route39
   },
   "routes/pages.$slug": {
     id: "routes/pages.$slug",
@@ -31403,7 +31879,7 @@ const routes = {
     path: "pages/:slug",
     index: void 0,
     caseSensitive: void 0,
-    module: route39
+    module: route40
   },
   "routes/api.popups": {
     id: "routes/api.popups",
@@ -31411,7 +31887,7 @@ const routes = {
     path: "api/popups",
     index: void 0,
     caseSensitive: void 0,
-    module: route40
+    module: route41
   },
   "routes/api.region": {
     id: "routes/api.region",
@@ -31419,7 +31895,7 @@ const routes = {
     path: "api/region",
     index: void 0,
     caseSensitive: void 0,
-    module: route41
+    module: route42
   },
   "routes/about-us": {
     id: "routes/about-us",
@@ -31427,7 +31903,7 @@ const routes = {
     path: "about-us",
     index: void 0,
     caseSensitive: void 0,
-    module: route42
+    module: route43
   },
   "routes/contact": {
     id: "routes/contact",
@@ -31435,7 +31911,7 @@ const routes = {
     path: "contact",
     index: void 0,
     caseSensitive: void 0,
-    module: route43
+    module: route44
   },
   "routes/stories": {
     id: "routes/stories",
@@ -31443,7 +31919,7 @@ const routes = {
     path: "stories",
     index: void 0,
     caseSensitive: void 0,
-    module: route44
+    module: route45
   },
   "routes/_index": {
     id: "routes/_index",
@@ -31451,7 +31927,7 @@ const routes = {
     path: void 0,
     index: true,
     caseSensitive: void 0,
-    module: route45
+    module: route46
   },
   "routes/store": {
     id: "routes/store",
@@ -31459,7 +31935,7 @@ const routes = {
     path: "store",
     index: void 0,
     caseSensitive: void 0,
-    module: route46
+    module: route47
   },
   "routes/$": {
     id: "routes/$",
@@ -31467,7 +31943,7 @@ const routes = {
     path: "*",
     index: void 0,
     caseSensitive: void 0,
-    module: route47
+    module: route48
   }
 };
 const allowedActionOrigins = false;

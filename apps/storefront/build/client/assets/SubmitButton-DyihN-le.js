@@ -1,0 +1,1 @@
+import{j as r}from"./chunk-62JRHF6Z-B_Jl3SS9.js";import{B as o}from"./Button-Q36-99GZ.js";import{u as s}from"./index-BABUl00F.js";const a=({children:i,...m})=>{const{formState:t}=s();return r.jsx(o,{variant:"primary",type:"submit",disabled:t.isSubmitting,...m,children:i||(t.isSubmitting?"Submitting...":"Submit")})};export{a as S};

@@ -3,7 +3,9 @@ import { listPosts } from "@libs/util/server/posts.server";
 import { withPaginationParams } from "@libs/util/withPaginationParams";
 import clsx from "clsx";
 import { Link } from "react-router";
-import { LoaderFunctionArgs, useLoaderData } from "react-router";
+import { LoaderFunctionArgs, MetaFunction, useLoaderData } from "react-router";
+import { getCommonMeta, getParentMeta, mergeMeta } from "@libs/util/meta";
+import { DEFAULT_BRAND_NAME } from "@libs/util/seo";
 import { getCookie } from "@libs/util/server/cookies.server";
 
 const normalizePostSlug = (slug?: string | null, fallbackId?: string): string => {
@@ -48,6 +50,21 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export type BlogsIndexRouteLoader = typeof loader;
 
+export const meta: MetaFunction<BlogsIndexRouteLoader> = mergeMeta(getParentMeta, getCommonMeta, () => {
+  const title = `Blog Nước Hoa & Mùi Hương | ${DEFAULT_BRAND_NAME}`;
+  const description =
+    "Đọc các bài viết chuyên sâu về nước hoa niche, cách chọn mùi hương, tầng hương và câu chuyện sáng tạo từ Kira Parfums.";
+
+  return [
+    { title },
+    { name: "description", content: description },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+  ];
+});
+
 export default function BlogsIndexRoute() {
   const data = useLoaderData<BlogsIndexRouteLoader>();
 
@@ -56,7 +73,7 @@ export default function BlogsIndexRoute() {
       <div className="flex flex-col gap-2 xl:gap-4">
         <h1 className="text-4xl font-title font-extrabold xl:text-[110px] leading-normal xl:leading-[114px] tracking-0% text-center">THIS IS OUR</h1>
         <p className="text-4xl font-centuryBook italic xl:text-[125px] leading-normal xl:leading-[114px] text-center">Blogs</p>
-        <p className="text-base font-montserrat font-normal text-sm xl:text-[15px] leading-normal xl:leading-[26px] text-center max-w-3xl mx-auto">Brings you to a cozy café on a sun-drenched morning. The scent blends rich, freshly brewed coffee with a hint of creamy vanilla and warm spices.</p>
+        <p className="text-base font-montserrat font-normal text-sm xl:text-[15px] leading-normal xl:leading-[26px] text-center max-w-3xl mx-auto">Khám phá câu chuyện mùi hương, nghệ thuật điều hương và thế giới nước hoa niche độc lập từ Kira Parfums.</p>
       </div>
       <div className="flex flex-col gap-6 xl:gap-12">
         {data.posts && data.posts.map((post, index) => {
