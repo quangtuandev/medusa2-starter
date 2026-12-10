@@ -2,6 +2,7 @@
 import { Alert } from "@app/components/common/alert";
 import { Button } from "@app/components/common/buttons";
 import { useCheckout } from "@app/hooks/useCheckout";
+import { useI18n } from "@app/hooks/useI18n";
 import { Address } from "@libs/types";
 import { expressCheckoutClient } from "@libs/util/checkout/express-checkout-client";
 import { StoreCart } from "@medusajs/types";
@@ -12,6 +13,7 @@ import { useNavigate } from "react-router";
 export default function PaypalCheckout({ cart }: { cart: StoreCart }) {
   const navigate = useNavigate();
   const { paymentProviders } = useCheckout();
+  const { t } = useI18n();
   const [errorState, setErrorState] = useState<{ title: string; description: string } | null>(null);
   const [currentCart, setCurrentCart] = useState<StoreCart>(cart);
 
@@ -33,7 +35,7 @@ export default function PaypalCheckout({ cart }: { cart: StoreCart }) {
       });
 
       if (updateError) {
-        setErrorState({ title: "Error updating account details", description: updateError.message });
+        setErrorState({ title: t('checkout.paypal.errorUpdatingAccount'), description: updateError.message });
         return;
       }
 
@@ -52,26 +54,26 @@ export default function PaypalCheckout({ cart }: { cart: StoreCart }) {
       // });
 
       // if (checkoutError) {
-      //   setErrorState({ title: "Payment failed", description: checkoutError.message });
+      //   setErrorState({ title: t('checkout.paypal.paymentFailed'), description: checkoutError.message });
       //   return;
       // }
 
       // const { order } = checkoutRes;
       // if (!order) {
-      //   setErrorState({ title: "Payment failed", description: "Error trying to complete checkout." });
+      //   setErrorState({ title: t('checkout.paypal.paymentFailed'), description: t('checkout.paypal.errorCompleteCheckout') });
       //   return;
       // }
 
       // navigate(`/checkout/success?order_id=${order.id}`);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Error trying to submit payment.";
-      setErrorState({ title: "Payment failed", description: message });
+      const message = error instanceof Error ? error.message : t('checkout.paypal.errorSubmitPayment');
+      setErrorState({ title: t('checkout.paypal.paymentFailed'), description: message });
     }
   };
 
   return (
     <>
-      <h2 className="text-2xl font-bold text-gray-900">Express Checkout</h2>
+      <h2 className="text-2xl font-bold text-gray-900">{t('checkout.paypal.expressCheckout')}</h2>
       {errorState ? (
         <Alert type="error" title={errorState.title} className="mt-4">
           {errorState.description}
@@ -79,7 +81,7 @@ export default function PaypalCheckout({ cart }: { cart: StoreCart }) {
       ) : null}
       <div className="py-4 relative z-0">
         <Button variant="primary" onClick={handlePaypalCheckout}>
-          Pay with Paypal
+          {t('checkout.paypal.payWithPaypal')}
         </Button>
       </div>
     </>

@@ -192,12 +192,56 @@
       "instructions3": "Sử dụng số điện thoại của bạn làm nội dung chuyển khoản",
       "instructions4": "Chuyển chính xác số tiền hiển thị",
       "instructions5": "Quản trị viên sẽ kiểm tra thanh toán và cập nhật trạng thái đơn hàng của bạn",
-      "instructionsPendingNote": "Đơn hàng của bạn sẽ ở trạng thái chờ thanh toán cho đến khi được quản trị viên xác nhận."
+      "instructionsPendingNote": "Đơn hàng của bạn sẽ ở trạng thái chờ thanh toán cho đến khi được quản trị viên xác nhận.",
+      "completeOrderButton": "Hoàn tất đơn hàng"
     },
     "addPromoCode": "Thêm mã giảm giá",
     "discountCode": "Mã giảm giá",
     "applyCode": "Áp dụng",
-    "applyingCode": "Đang áp dụng..."
+    "applyingCode": "Đang áp dụng...",
+    "deliveryAndPayment": "Giao hàng & Thanh toán",
+    "deliveryMethodForAllItems": "Phương thức giao hàng cho: Tất cả sản phẩm",
+    "chooseDeliveryOption": "Chọn phương thức giao hàng",
+    "noShippingOptions": "Không có phương thức giao hàng khả dụng",
+    "paymentOptions": {
+      "paypal": "PayPal",
+      "bankTransfer": "Chuyển khoản ngân hàng",
+      "cashOnDelivery": "Thanh toán khi nhận hàng"
+    },
+    "summary": {
+      "itemsInCart": "Sản phẩm trong giỏ hàng",
+      "subtotal": "Tạm tính",
+      "discount": "Giảm giá",
+      "shipping": "Phí vận chuyển",
+      "estimatedShipping": "Phí vận chuyển dự kiến",
+      "taxes": "Thuế",
+      "total": "Tổng cộng",
+      "remove": "Xóa",
+      "removing": "Đang xóa",
+      "productThumbnail": "Ảnh sản phẩm"
+    },
+    "confirming": "Đang xác nhận...",
+    "confirmAndPay": "Xác nhận & Thanh toán",
+    "completeOrder": "Hoàn tất đơn hàng",
+    "sameAsShipping": "Giống địa chỉ giao hàng",
+    "emptyCart": {
+      "title": "Giỏ hàng của bạn đang trống.",
+      "description": "Hãy thêm sản phẩm vào giỏ hàng",
+      "startShopping": "Bắt đầu mua sắm"
+    },
+    "paypal": {
+      "expressCheckout": "Thanh toán nhanh",
+      "payWithPaypal": "Thanh toán bằng PayPal",
+      "errorUpdatingAccount": "Lỗi cập nhật thông tin tài khoản",
+      "paymentFailed": "Thanh toán thất bại",
+      "errorCompleteCheckout": "Đã xảy ra lỗi khi hoàn tất thanh toán.",
+      "errorSubmitPayment": "Đã xảy ra lỗi khi gửi thanh toán.",
+      "genericError": "Lỗi PayPal",
+      "sdkLoadFailed": "Không thể tải PayPal SDK",
+      "paymentSuccess": "Thanh toán thành công!",
+      "paymentCancelled": "Bạn đã hủy thanh toán.",
+      "currencyNotice": "<strong>Lưu ý quy đổi tiền tệ:</strong> Cổng thanh toán quốc tế PayPal / Thẻ tín dụng không hỗ trợ trực tiếp VNĐ nên tổng đơn hàng <strong>{{vndTotal}}</strong> sẽ được tự động quy đổi sang <strong>{{usdTotal}}</strong> theo tỷ giá Vietcombank khi thanh toán."
+    }
   },
   "shop": "Cửa hàng nước hoa",
   "home": {

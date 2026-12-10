@@ -1,3 +1,4 @@
+import { useI18n } from '@app/hooks/useI18n';
 import { CheckoutFlow } from '@app/components/checkout/CheckoutFlow';
 import { CheckoutSidebar } from '@app/components/checkout/CheckoutSidebar';
 import { Empty } from '@app/components/common/Empty/Empty';
@@ -126,15 +127,16 @@ export const loader = async ({
 
 export default function CheckoutIndexRoute() {
   const { shippingOptions, paymentProviders, activePaymentSession, cart } = useLoaderData<typeof loader>();
+  const { t } = useI18n();
   if (!cart || !cart.items?.length)
     return (
       <Empty
         icon={ShoppingCartIcon}
-        title="No items in your cart."
-        description="Add items to your cart"
+        title={t('checkout.emptyCart.title')}
+        description={t('checkout.emptyCart.description')}
         action={
           <Button variant="primary" as={(buttonProps) => <Link to="/products" {...buttonProps} />}>
-            Start shopping
+            {t('checkout.emptyCart.startShopping')}
           </Button>
         }
       />

@@ -1,3 +1,4 @@
+import { useI18n } from '@app/hooks/useI18n';
 import { useCheckout } from '@app/hooks/useCheckout';
 import { PromotionDTO, StoreCart } from '@medusajs/types';
 import { FC, ReactNode } from 'react';
@@ -11,12 +12,13 @@ export interface CheckoutOrderSummaryProps {
 
 export const CheckoutOrderSummary: FC<CheckoutOrderSummaryProps> = ({ submitButton, name }) => {
   const { shippingOptions, cart } = useCheckout();
+  const { t } = useI18n();
 
   if (!cart) return null;
 
   return (
     <div className="my-0 rounded-lg border border-gray-200 bg-white shadow-sm">
-      <h3 className="sr-only">Items in your cart</h3>
+      <h3 className="sr-only">{t('checkout.summary.itemsInCart')}</h3>
       <CheckoutOrderSummaryItems cart={cart} name={name} />
       <CheckoutOrderSummaryTotals
         cart={cart as StoreCart & { promotions: PromotionDTO[] }}

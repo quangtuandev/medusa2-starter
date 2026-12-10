@@ -1,3 +1,4 @@
+import { useI18n } from '@app/hooks/useI18n';
 import { SubmitButton } from '@app/components/common/remix-hook-form/buttons/SubmitButton';
 import { useCheckout } from '@app/hooks/useCheckout';
 import { CompleteCheckoutFormData, completeCheckoutSchema } from '@app/routes/api.checkout.complete';
@@ -45,6 +46,7 @@ export const CompleteCheckoutForm: FC<CompleteCheckoutFormProps> = ({
   className,
 }) => {
   const { activePaymentSession, cart, isCartMutating } = useCheckout();
+  const { t } = useI18n();
 
   const completeCartFetcher = useFetcher<never>({ key: FetcherKeys.cart.completeCheckout });
 
@@ -127,7 +129,7 @@ export const CompleteCheckoutForm: FC<CompleteCheckoutFormProps> = ({
       className="w-full lg:w-auto"
       disabled={isSubmitting || isCartMutating || (!sameAsShipping && !billingAddress)}
     >
-      {isSubmitting ? 'Confirming...' : (submitMessage ?? 'Confirm & Pay')}
+      {isSubmitting ? t('checkout.confirming') : (submitMessage ?? t('checkout.confirmAndPay'))}
     </SubmitButton>
   );
 
@@ -140,9 +142,9 @@ export const CompleteCheckoutForm: FC<CompleteCheckoutFormProps> = ({
           <TextField type="hidden" name="cartId" value={cart.id} />
           <TextField type="hidden" name="providerId" value={providerId} />
 
-          <h3 className="text-lg font-bold text-gray-900">Billing address</h3>
+          <h3 className="text-lg font-bold text-gray-900">{t('checkout.billingAddress')}</h3>
 
-          <Checkbox className="my-4" name="sameAsShipping" label="Same as shipping address" />
+          <Checkbox className="my-4" name="sameAsShipping" label={t('checkout.sameAsShipping')} />
 
           {!sameAsShipping && (
             <MedusaStripeAddress mode="billing" address={billingAddress} setAddress={setBillingAddress} />

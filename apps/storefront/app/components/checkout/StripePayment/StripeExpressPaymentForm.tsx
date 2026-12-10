@@ -1,5 +1,6 @@
 import { Alert } from '@app/components/common/alert';
 import { useCheckout } from '@app/hooks/useCheckout';
+import { useI18n } from '@app/hooks/useI18n';
 import { Address } from '@libs/types';
 import { amountToStripeExpressCheckoutAmount } from '@libs/util/checkout/amountToStripeExpressCheckoutAmount';
 import { expressCheckoutClient } from '@libs/util/checkout/express-checkout-client';
@@ -43,6 +44,7 @@ const ExpressCheckoutSkeleton: FC = () => {
 
 export const StripeExpressCheckoutForm: FC = () => {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [stripeError, setStripeError] = useState<{
     title: string;
     description: string;
@@ -364,7 +366,7 @@ export const StripeExpressCheckoutForm: FC = () => {
     <>
       {(canMakePaymentStatus === 'available' || canMakePaymentStatus === 'first_load') && (
         <>
-          <h2 className="text-2xl font-bold text-gray-900">Express Checkout</h2>
+          <h2 className="text-2xl font-bold text-gray-900">{t('checkout.paypal.expressCheckout')}</h2>
 
           {stripeError ? (
             <Alert type="error" title={stripeError.title} className="mt-4">

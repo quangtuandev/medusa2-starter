@@ -5,7 +5,7 @@ import { useCheckout } from '@app/hooks/useCheckout';
 import { useCustomer } from '@app/hooks/useCustomer';
 import { useRegions } from '@app/hooks/useRegions';
 import { CheckoutStep } from '@app/providers/checkout-provider';
-import { accountDetailsSchema } from '@app/routes/api.checkout.account-details';
+import { createAccountDetailsSchema } from '@app/routes/api.checkout.account-details';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TextField } from '@lambdacurry/forms/remix-hook-form';
 import type { MedusaAddress } from '@libs/types';
@@ -74,7 +74,7 @@ export const CheckoutAccountDetails = () => {
   };
 
   const form = useRemixForm({
-    resolver: zodResolver(accountDetailsSchema),
+    resolver: zodResolver(createAccountDetailsSchema(t)),
     defaultValues,
     fetcher: checkoutAccountDetailsFormFetcher,
     submitConfig: {

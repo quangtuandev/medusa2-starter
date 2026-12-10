@@ -161,7 +161,7 @@
     "phonePlaceholder": "Phone",
     "saving": "Saving...",
     "validation": {
-      "requiredField": "Fields is required",
+      "requiredField": "This field is required",
       "emailInvalid": "Please enter a valid email"
     },
     "saveAndContinue": "Save and continue",
@@ -192,12 +192,56 @@
       "instructions3": "Use your phone number as the transfer content",
       "instructions4": "Transfer the exact amount displayed",
       "instructions5": "The administrator will check the payment and update the order status of your order",
-      "instructionsPendingNote": "Your order will be in a pending payment status until the administrator confirms the payment."
+      "instructionsPendingNote": "Your order will be in a pending payment status until the administrator confirms the payment.",
+      "completeOrderButton": "Complete Order"
     },
     "addPromoCode": "Add promo code",
     "discountCode": "Discount code",
     "applyCode": "Apply",
-    "applyingCode": "Applying..."
+    "applyingCode": "Applying...",
+    "deliveryAndPayment": "Delivery & Payment",
+    "deliveryMethodForAllItems": "Delivery method for: All items",
+    "chooseDeliveryOption": "Choose your delivery option",
+    "noShippingOptions": "No shipping options available",
+    "paymentOptions": {
+      "paypal": "PayPal",
+      "bankTransfer": "Bank Transfer",
+      "cashOnDelivery": "Cash on Delivery"
+    },
+    "summary": {
+      "itemsInCart": "Items in your cart",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "shipping": "Shipping",
+      "estimatedShipping": "Estimated Shipping",
+      "taxes": "Taxes",
+      "total": "Total",
+      "remove": "Remove",
+      "removing": "Removing",
+      "productThumbnail": "Product thumbnail"
+    },
+    "confirming": "Confirming...",
+    "confirmAndPay": "Confirm & Pay",
+    "completeOrder": "Complete Order",
+    "sameAsShipping": "Same as shipping address",
+    "emptyCart": {
+      "title": "No items in your cart.",
+      "description": "Add items to your cart",
+      "startShopping": "Start shopping"
+    },
+    "paypal": {
+      "expressCheckout": "Express Checkout",
+      "payWithPaypal": "Pay with PayPal",
+      "errorUpdatingAccount": "Error updating account details",
+      "paymentFailed": "Payment failed",
+      "errorCompleteCheckout": "Error trying to complete checkout.",
+      "errorSubmitPayment": "Error trying to submit payment.",
+      "genericError": "PayPal error",
+      "sdkLoadFailed": "Unable to load PayPal SDK",
+      "paymentSuccess": "Payment successful!",
+      "paymentCancelled": "You cancelled the payment.",
+      "currencyNotice": "<strong>Currency conversion notice:</strong> Because PayPal / international card checkout does not directly support VND, your order total of <strong>{{vndTotal}}</strong> is automatically converted to <strong>{{usdTotal}}</strong> at the current Vietcombank exchange rate."
+    }
   },
   "shop": "EAU DE PARFUM",
   "home": {

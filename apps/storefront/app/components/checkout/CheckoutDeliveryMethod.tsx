@@ -1,3 +1,4 @@
+import { useI18n } from '@app/hooks/useI18n';
 import { Alert } from '@app/components/common/alert/Alert';
 import { useCheckout } from '@app/hooks/useCheckout';
 import { CheckoutStep } from '@app/providers/checkout-provider';
@@ -44,6 +45,7 @@ const getDefaultValues = (cart: StoreCart, shippingOptionsByProfile: { [key: str
 export const CheckoutDeliveryMethod: FC = () => {
   const fetcher = useFetcher<{ errors?: any; cart?: StoreCart }>();
   const { step, shippingOptions, setStep, goToNextStep, cart, isCartMutating } = useCheckout();
+  const { t } = useI18n();
   const isActiveStep = step === CheckoutStep.PAYMENT;
   const isSubmitting = ['submitting', 'loading'].includes(fetcher.state);
   if (!cart) return null;
@@ -83,7 +85,7 @@ export const CheckoutDeliveryMethod: FC = () => {
   return (
     <div className="checkout-delivery-method">
       <CheckoutSectionHeader completed={showCompleted} setStep={setStep} step={CheckoutStep.PAYMENT}>
-        Delivery & Payment
+        {t('checkout.deliveryAndPayment')}
       </CheckoutSectionHeader>
 
       {!isActiveStep && (
@@ -97,7 +99,7 @@ export const CheckoutDeliveryMethod: FC = () => {
               return (
                 <Fragment key={id}>
                   <dt className={`${shippingMethodIndex > 0 ? 'mt-6' : 'mt-4'} text-sm font-bold text-gray-700`}>
-                    Delivery method for: All items
+                    {t('checkout.deliveryMethodForAllItems')}
                   </dt>
                   <dd className="mt-0.5">
                     {shipping_option?.name} (
@@ -127,7 +129,7 @@ export const CheckoutDeliveryMethod: FC = () => {
 
                     {!!cart?.shipping_methods?.length && (
                       <Alert type="info" className="my-6">
-                        Choose your delivery option
+                        {t('checkout.chooseDeliveryOption')}
                       </Alert>
                     )}
                     <ShippingOptionsRadioGroup

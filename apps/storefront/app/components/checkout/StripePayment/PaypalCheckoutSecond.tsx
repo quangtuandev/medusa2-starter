@@ -2,6 +2,7 @@
 import { Alert } from "@app/components/common/alert";
 import { Button } from "@app/components/common/buttons";
 import { useCheckout } from "@app/hooks/useCheckout";
+import { useI18n } from "@app/hooks/useI18n";
 import { Address } from "@libs/types";
 import { expressCheckoutClient } from "@libs/util/checkout/express-checkout-client";
 import { StoreCart } from "@medusajs/types";
@@ -13,6 +14,7 @@ import { loadScript } from "@paypal/paypal-js";
 export default function PaypalCheckoutSecond({ cart }: { cart: StoreCart }) {
   const navigate = useNavigate();
   const { paymentProviders } = useCheckout();
+  const { t } = useI18n();
   const [errorState, setErrorState] = useState<{ title: string; description: string } | null>(null);
   const [currentCart, setCurrentCart] = useState<StoreCart>(cart);
 
@@ -34,7 +36,7 @@ export default function PaypalCheckoutSecond({ cart }: { cart: StoreCart }) {
       });
 
       if (updateError) {
-        setErrorState({ title: "Error updating account details", description: updateError.message });
+        setErrorState({ title: t('checkout.paypal.errorUpdatingAccount'), description: updateError.message });
         return;
       }
 
@@ -53,20 +55,20 @@ export default function PaypalCheckoutSecond({ cart }: { cart: StoreCart }) {
       // });
 
       // if (checkoutError) {
-      //   setErrorState({ title: "Payment failed", description: checkoutError.message });
+      //   setErrorState({ title: t('checkout.paypal.paymentFailed'), description: checkoutError.message });
       //   return;
       // }
 
       // const { order } = checkoutRes;
       // if (!order) {
-      //   setErrorState({ title: "Payment failed", description: "Error trying to complete checkout." });
+      //   setErrorState({ title: t('checkout.paypal.paymentFailed'), description: t('checkout.paypal.errorCompleteCheckout') });
       //   return;
       // }
 
       // navigate(`/checkout/success?order_id=${order.id}`);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Error trying to submit payment.";
-      setErrorState({ title: "Payment failed", description: message });
+      setErrorState({ title: t('checkout.paypal.paymentFailed'), description: message });
     }
   };
 
@@ -81,7 +83,7 @@ export default function PaypalCheckoutSecond({ cart }: { cart: StoreCart }) {
       });
 
       if (!paypal) {
-        console.error("Không thể tải PayPal SDK");
+        console.error(t('checkout.paypal.sdkLoadFailed'));
         return;
       }
 
@@ -93,7 +95,7 @@ export default function PaypalCheckoutSecond({ cart }: { cart: StoreCart }) {
             complete: false,
           });
           if (updateError) {
-            setErrorState({ title: "Error updating account details", description: updateError.message });
+            setErrorState({ title: t('checkout.paypal.errorUpdatingAccount'), description: updateError.message });
             return;
           }
           const updatedCart = updatedCartRes.cart;
@@ -106,13 +108,13 @@ export default function PaypalCheckoutSecond({ cart }: { cart: StoreCart }) {
             complete: true,
           });
           if (checkoutError) {
-            setErrorState({ title: "Payment failed", description: checkoutError.message });
+            setErrorState({ title: t('checkout.paypal.paymentFailed'), description: checkoutError.message });
             return;
           }
-          alert("Thanh toán thành công!");
+          alert(t('checkout.paypal.paymentSuccess'));
           navigate(`/checkout/success?order_id=${checkoutRes?.order?.id}`);
         },
-        onCancel: () => alert("Bạn đã hủy thanh toán."),
+        onCancel: () => alert(t('checkout.paypal.paymentCancelled')),
         onError: (err) => console.error("PayPal error:", err),
       })?.render(paypalRef.current);
     };

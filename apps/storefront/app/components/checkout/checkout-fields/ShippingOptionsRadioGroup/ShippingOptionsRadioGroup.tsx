@@ -1,3 +1,4 @@
+import { useI18n } from '@app/hooks/useI18n';
 import { RadioGroup } from '@lambdacurry/forms/ui';
 import { StoreRegion } from '@medusajs/types';
 import { StoreCartShippingOption } from '@medusajs/types';
@@ -23,6 +24,7 @@ export const ShippingOptionsRadioGroup: FC<ShippingOptionsRadioGroupProps> = ({
   onValueChange,
   disabled,
 }) => {
+  const { t } = useI18n();
   const form = useRemixFormContext();
   const isSubmitting = form.formState.isSubmitting;
 
@@ -38,7 +40,7 @@ export const ShippingOptionsRadioGroup: FC<ShippingOptionsRadioGroupProps> = ({
   };
 
   if (!shippingOptions.length) {
-    return <div>No shipping options available</div>;
+    return <div>{t('checkout.noShippingOptions')}</div>;
   }
 
   return (

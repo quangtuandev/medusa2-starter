@@ -1,3 +1,4 @@
+import { useI18n } from '@app/hooks/useI18n';
 import { calculateEstimatedShipping } from '@libs/util/carts';
 import { formatPrice } from '@libs/util/prices';
 import { PromotionDTO, StoreCart, StoreCartShippingOption, StoreRegion } from '@medusajs/types';
@@ -29,6 +30,7 @@ const CheckoutOrderSummaryTotalsItem: FC<CheckoutOrderSummaryTotalsItemProps> = 
 );
 
 export const CheckoutOrderSummaryTotals: FC<CheckoutOrderSummaryTotalsProps> = ({ shippingOptions, cart }) => {
+  const { t } = useI18n();
   const shippingMethods = cart.shipping_methods || [];
   const hasShippingMethod = shippingMethods.length > 0;
   const estimatedShipping = calculateEstimatedShipping(shippingOptions);
@@ -42,19 +44,19 @@ export const CheckoutOrderSummaryTotals: FC<CheckoutOrderSummaryTotalsProps> = (
       <CheckoutOrderSummaryDiscountCode cart={cart} />
 
       <dl className="flex flex-col gap-2">
-        <CheckoutOrderSummaryTotalsItem label="Subtotal" amount={cart.item_subtotal} region={cart.region!} />
+        <CheckoutOrderSummaryTotalsItem label={t('checkout.summary.subtotal')} amount={cart.item_subtotal} region={cart.region!} />
         {discountTotal > 0 && (
-          <CheckoutOrderSummaryTotalsItem label="Discount" amount={-discountTotal} region={cart.region!} />
+          <CheckoutOrderSummaryTotalsItem label={t('checkout.summary.discount')} amount={-discountTotal} region={cart.region!} />
         )}
         {hasShippingMethod && (
-          <CheckoutOrderSummaryTotalsItem label="Shipping" amount={shippingAmount} region={cart.region!} />
+          <CheckoutOrderSummaryTotalsItem label={t('checkout.summary.shipping')} amount={shippingAmount} region={cart.region!} />
         )}
         {!hasShippingMethod && (
-          <CheckoutOrderSummaryTotalsItem label="Estimated Shipping" amount={estimatedShipping} region={cart.region!} />
+          <CheckoutOrderSummaryTotalsItem label={t('checkout.summary.estimatedShipping')} amount={estimatedShipping} region={cart.region!} />
         )}
-        <CheckoutOrderSummaryTotalsItem label="Taxes" amount={cart.tax_total} region={cart.region!} />
+        <CheckoutOrderSummaryTotalsItem label={t('checkout.summary.taxes')} amount={cart.tax_total} region={cart.region!} />
         <CheckoutOrderSummaryTotalsItem
-          label="Total"
+          label={t('checkout.summary.total')}
           amount={total}
           className="border-t border-gray-200 pt-6 !text-xl"
           region={cart.region!}

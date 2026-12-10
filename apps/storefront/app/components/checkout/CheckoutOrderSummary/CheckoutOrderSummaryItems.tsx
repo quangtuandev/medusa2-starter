@@ -1,3 +1,4 @@
+import { useI18n } from '@app/hooks/useI18n';
 import { LineItemQuantitySelect } from '@app/components/cart/line-items/LineItemQuantitySelect';
 import { Button } from '@app/components/common/buttons/Button';
 import { Image } from '@app/components/common/images/Image';
@@ -20,6 +21,7 @@ export interface CheckoutOrderSummaryItemProps {
 
 export const CheckoutOrderSummaryItem: FC<CheckoutOrderSummaryItemProps> = ({ item, name }) => {
   const { cart } = useCheckout();
+  const { t } = useI18n();
   const removeCartItem = useRemoveCartItem();
   const handleRemoveFromCart = () => removeCartItem.submit(item);
   const isRemovingFromCart = ['loading', 'submitting'].includes(removeCartItem.state);
@@ -38,7 +40,7 @@ export const CheckoutOrderSummaryItem: FC<CheckoutOrderSummaryItemProps> = ({ it
       <div className="flex-shrink-0">
         <Image
           src={thumbnailSrc}
-          alt={item.product_title || 'product thumbnail'}
+          alt={item.product_title || t('checkout.summary.productThumbnail')}
           maxWidth={320}
           className="w-20 rounded-md"
         />
@@ -57,7 +59,7 @@ export const CheckoutOrderSummaryItem: FC<CheckoutOrderSummaryItemProps> = ({ it
 
           <div className="ml-4 flow-root flex-shrink-0">
             <Button variant="link" onClick={handleRemoveFromCart} disabled={isRemovingFromCart} className="text-sm">
-              {isRemovingFromCart ? 'Removing' : 'Remove'}
+              {isRemovingFromCart ? t('checkout.summary.removing') : t('checkout.summary.remove')}
             </Button>
           </div>
         </div>

@@ -29,7 +29,7 @@ import { z as z$1 } from "zod";
 import debounce from "lodash/debounce.js";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, Autoplay } from "swiper/modules";
-import { useTranslation, initReactI18next, I18nextProvider } from "react-i18next";
+import { useTranslation, initReactI18next, I18nextProvider, Trans } from "react-i18next";
 import { animate, spring } from "animejs";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X, ChevronDown, ChevronLeft, ChevronRight, HelpCircle, Droplet, Snowflake } from "lucide-react";
@@ -37,7 +37,7 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate as useNavigate$1, useFetcher as useFetcher$1 } from "react-router-dom";
 import { useDebounce } from "use-debounce";
 import { motion as motion$1, useReducedMotion as useReducedMotion$1 } from "motion/react";
-import i18n, { t } from "i18next";
+import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import ChevronLeftIcon from "@heroicons/react/24/solid/ChevronLeftIcon";
 import ChevronRightIcon from "@heroicons/react/24/solid/ChevronRightIcon";
@@ -4451,15 +4451,15 @@ var __awaiter$H = function(thisArg, _arguments, P, generator) {
   });
 };
 var __rest = function(s, e) {
-  var t2 = {};
+  var t = {};
   for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
-    t2[p] = s[p];
+    t[p] = s[p];
   if (s != null && typeof Object.getOwnPropertySymbols === "function")
     for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
       if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
-        t2[p[i]] = s[p[i]];
+        t[p[i]] = s[p[i]];
     }
-  return t2;
+  return t;
 };
 class Invite {
   /**
@@ -18817,13 +18817,13 @@ const useAddToCart = () => {
   };
 };
 const useI18n = () => {
-  const { t: t2, i18n: i18n2 } = useTranslation();
+  const { t, i18n: i18n2 } = useTranslation();
   const changeLanguage = (language) => {
     i18n2.changeLanguage(language);
   };
   const currentLanguage = i18n2.language;
   return {
-    t: t2,
+    t,
     changeLanguage,
     currentLanguage,
     isReady: i18n2.isInitialized,
@@ -18841,7 +18841,7 @@ const AddToCartButton = ({
   size = "md",
   isFullText = false
 }) => {
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   const { addToCart: addToCart2, isLoading } = useAddToCart();
   const { toggleCartDrawer } = useCart();
   const handleAddToCart = (e) => {
@@ -18879,7 +18879,7 @@ const AddToCartButton = ({
       className: clsx(buttonClasses, {
         "justify-center": isFullText
       }),
-      "aria-label": `${t2("common.addToCart")} ${product2.title}`,
+      "aria-label": `${t("common.addToCart")} ${product2.title}`,
       children: [
         /* @__PURE__ */ jsx("i", { hidden: isFullText, className: "w-4 flex items-center justify-center", children: /* @__PURE__ */ jsx(PlusIcon, { className: "size-4" }) }),
         /* @__PURE__ */ jsxs("span", { className: clsx(
@@ -18890,7 +18890,7 @@ const AddToCartButton = ({
           }
         ), children: [
           " ",
-          t2("common.addToCart")
+          t("common.addToCart")
         ] })
       ]
     }
@@ -19401,22 +19401,22 @@ const ProductSwiper = memo(({ className, heading, text, actions: actions2, ...pr
   return /* @__PURE__ */ jsx("section", { className: clsx(`mkt-section relative overflow-x-hidden`, className), ...props, children: /* @__PURE__ */ jsx(ProductSwiperBase, { ...props }) });
 });
 const CartDrawerHeader = ({ itemCount, onClose }) => {
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   return /* @__PURE__ */ jsxs("div", { className: "flex items-start justify-between relative", children: [
-    itemCount > 0 && /* @__PURE__ */ jsx(DialogTitle, { className: "text-lg font-bold text-gray-900 text-center", children: t2("cart.yourCart") }),
+    itemCount > 0 && /* @__PURE__ */ jsx(DialogTitle, { className: "text-lg font-bold text-gray-900 text-center", children: t("cart.yourCart") }),
     /* @__PURE__ */ jsx("div", { className: "absolute top-0 right-0", children: /* @__PURE__ */ jsx(IconButton, { icon: XMarkIcon, onClick: onClose, className: "-m-2", "aria-label": "Close panel" }) })
   ] });
 };
 const CartDrawerEmpty = () => {
   const navigate = useNavigate();
   const { toggleCartDrawer } = useCart();
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   return /* @__PURE__ */ jsxs("div", { className: "flex flex-col items-center justify-center gap-4 w-full", children: [
-    /* @__PURE__ */ jsx("p", { className: "font-alexandria font-extrabold text-[42px] text-center leading-[100%]", children: t2("cart.cartEmpty") }),
+    /* @__PURE__ */ jsx("p", { className: "font-alexandria font-extrabold text-[42px] text-center leading-[100%]", children: t("cart.cartEmpty") }),
     /* @__PURE__ */ jsx(ButtonLink, { variant: "primary", size: "sm", onClick: () => {
       navigate("/collections");
       toggleCartDrawer(false);
-    }, children: t2("cart.continueShopping") })
+    }, children: t("cart.continueShopping") })
   ] });
 };
 const CartDrawerLoading = ({ className }) => /* @__PURE__ */ jsx("li", { className: clsx("list-none", className), children: /* @__PURE__ */ jsxs("div", { className: "flex animate-pulse space-x-4", children: [
@@ -19446,15 +19446,15 @@ const CartDrawerContent = ({ items, isRemovingItemId, isAddingItem, showEmptyCar
 };
 const CartDrawerEmptyFooter = () => /* @__PURE__ */ jsx("div", { className: "border-t border-gray-200 py-6 max-h-[215px]", children: /* @__PURE__ */ jsx(ProductSwiper, {}) });
 const CartDrawerFooter = ({ cart: cart2, currencyCode, itemCount, navigatingToCheckout, onCheckout, onClose }) => {
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   return /* @__PURE__ */ jsxs("div", { className: "border-t border-gray-200 px-4 py-6 sm:px-6", children: [
     /* @__PURE__ */ jsxs("div", { className: "flex justify-between text-base font-bold text-gray-900", children: [
-      /* @__PURE__ */ jsx("p", { children: t2("cart.subtotal") }),
+      /* @__PURE__ */ jsx("p", { children: t("cart.subtotal") }),
       /* @__PURE__ */ jsx("p", { children: cart2 ? formatCartSubtotal(cart2) : formatPrice(0, {
         currency: currencyCode
       }) })
     ] }),
-    /* @__PURE__ */ jsx("p", { className: "mt-0.5 text-sm text-gray-500", children: t2("cart.shippingTaxesCalculated") }),
+    /* @__PURE__ */ jsx("p", { className: "mt-0.5 text-sm text-gray-500", children: t("cart.shippingTaxesCalculated") }),
     /* @__PURE__ */ jsx("div", { className: "mt-6", children: /* @__PURE__ */ jsx(
       Button,
       {
@@ -19462,14 +19462,14 @@ const CartDrawerFooter = ({ cart: cart2, currencyCode, itemCount, navigatingToCh
         disabled: itemCount === 0 || navigatingToCheckout,
         onClick: onCheckout,
         className: "h-12 w-full !text-base font-bold",
-        children: navigatingToCheckout ? t2("cart.preparingCheckout") : t2("cart.checkout")
+        children: navigatingToCheckout ? t("cart.preparingCheckout") : t("cart.checkout")
       }
     ) }),
     /* @__PURE__ */ jsx("div", { className: "mt-4 flex justify-center text-center text-sm text-gray-500", children: /* @__PURE__ */ jsxs("p", { children: [
-      t2("cart.or"),
+      t("cart.or"),
       " ",
       /* @__PURE__ */ jsx(ButtonLink, { size: "sm", onClick: onClose, children: /* @__PURE__ */ jsxs("div", { children: [
-        t2("cart.continueShopping"),
+        t("cart.continueShopping"),
         ` `,
         /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: "→" })
       ] }) })
@@ -20364,7 +20364,7 @@ const DEFAULT_CATEGORY_ITEMS = [
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const MainMenu = ({ handleMenuToggle }) => {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
-  const { t: t2, currentLanguage } = useI18n();
+  const { t, currentLanguage } = useI18n();
   const rootData = useRootLoaderData();
   const [isHovering, setIsHovering] = useState(false);
   const [hoveredItemId, setHoveredItemId] = useState(null);
@@ -20444,13 +20444,13 @@ const MainMenu = ({ handleMenuToggle }) => {
     (viewport.width - EDGE_GAP * 2) / CONTENT_WIDTH,
     (viewport.height - VERTICAL_PAD * 2) / CANVAS_HEIGHT
   ) : 1;
-  const menuThisIs = currentLanguage === "vi" ? ((_b = (_a = rootData == null ? void 0 : rootData.siteDetails) == null ? void 0 : _a.settings) == null ? void 0 : _b.menu_this_is_vi) || t2("home.thisIs") : ((_d = (_c = rootData == null ? void 0 : rootData.siteDetails) == null ? void 0 : _c.settings) == null ? void 0 : _d.menu_this_is_en) || t2("home.thisIs");
-  const menuOur = currentLanguage === "vi" ? ((_f = (_e = rootData == null ? void 0 : rootData.siteDetails) == null ? void 0 : _e.settings) == null ? void 0 : _f.menu_our_vi) || t2("home.our") : ((_h = (_g = rootData == null ? void 0 : rootData.siteDetails) == null ? void 0 : _g.settings) == null ? void 0 : _h.menu_our_en) || t2("home.our");
+  const menuThisIs = currentLanguage === "vi" ? ((_b = (_a = rootData == null ? void 0 : rootData.siteDetails) == null ? void 0 : _a.settings) == null ? void 0 : _b.menu_this_is_vi) || t("home.thisIs") : ((_d = (_c = rootData == null ? void 0 : rootData.siteDetails) == null ? void 0 : _c.settings) == null ? void 0 : _d.menu_this_is_en) || t("home.thisIs");
+  const menuOur = currentLanguage === "vi" ? ((_f = (_e = rootData == null ? void 0 : rootData.siteDetails) == null ? void 0 : _e.settings) == null ? void 0 : _f.menu_our_vi) || t("home.our") : ((_h = (_g = rootData == null ? void 0 : rootData.siteDetails) == null ? void 0 : _g.settings) == null ? void 0 : _h.menu_our_en) || t("home.our");
   const configuredItems = (_j = (_i = rootData == null ? void 0 : rootData.siteDetails) == null ? void 0 : _i.settings) == null ? void 0 : _j.menu_category_items;
   const hasConfig = Array.isArray(configuredItems) && configuredItems.length > 0;
   const categoryItems = DEFAULT_CATEGORY_ITEMS.map((defaultItem) => {
     var _a2, _b2, _c2, _d2, _e2, _f2;
-    const defaultLabel = t2(defaultItem.defaultLabelKey);
+    const defaultLabel = t(defaultItem.defaultLabelKey);
     if (!hasConfig) {
       return { ...defaultItem, label: defaultLabel };
     }
@@ -20523,7 +20523,7 @@ const MainMenu = ({ handleMenuToggle }) => {
       id: "main-menu",
       role: "dialog",
       "aria-modal": "true",
-      "aria-label": t2("menu.title", { defaultValue: "Main menu" }),
+      "aria-label": t("menu.title", { defaultValue: "Main menu" }),
       "data-menu-overlay": true,
       className: "fixed inset-0 z-[9999] h-[100dvh] w-screen overflow-hidden !bg-[#fffcf2]",
       style: { backgroundImage: "linear-gradient(180deg, #fff 0%, #fffcf2 100%)" },
@@ -20850,10 +20850,10 @@ const SocialIcons = ({ siteSettings: siteSettings2 }) => {
 };
 const Footer = () => {
   const { footerNavigationItems, settings } = useSiteDetails();
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   return /* @__PURE__ */ jsx("footer", { className: "bg-black min-h-[140px] py-8 text-white", children: /* @__PURE__ */ jsxs(Container, { className: "flex flex-col lg:gap-[72px] gap-12", children: [
     /* @__PURE__ */ jsx(LogoStoreName, { theme: "dark" }),
-    /* @__PURE__ */ jsx("div", { className: "flex justify-center gap-4 xl:gap-[72px] flex-wrap", children: footerNavigationItems == null ? void 0 : footerNavigationItems.map((item) => /* @__PURE__ */ jsx("div", { children: /* @__PURE__ */ jsx(Link$1, { to: item.url, className: "hover:underline text-white text-base xl:text-[24px] font-alexandria font-regular leading-[145%] tracking-normal", children: t2(item.label, item.label) }) }, item.id)) }),
+    /* @__PURE__ */ jsx("div", { className: "flex justify-center gap-4 xl:gap-[72px] flex-wrap", children: footerNavigationItems == null ? void 0 : footerNavigationItems.map((item) => /* @__PURE__ */ jsx("div", { children: /* @__PURE__ */ jsx(Link$1, { to: item.url, className: "hover:underline text-white text-base xl:text-[24px] font-alexandria font-regular leading-[145%] tracking-normal", children: t(item.label, item.label) }) }, item.id)) }),
     /* @__PURE__ */ jsxs("div", { className: "flex justify-between", children: [
       /* @__PURE__ */ jsx("span", { className: "lg:text-[18.56px] text-base font-alexandria font-regular leading-[145%] tracking-normal flex-1", children: "© 2025 KIRA" }),
       /* @__PURE__ */ jsx("div", { className: "flex-1 flex justify-center", children: /* @__PURE__ */ jsx(SocialIcons, { siteSettings: settings }) })
@@ -20893,7 +20893,7 @@ const URLAwareNavLink = ({ url, newTab, prefetch = "intent", preventScrollReset,
 };
 const HeaderSideNav = ({ open, setOpen, activeSection }) => {
   const { headerNavigationItems: headerNavigationItems2 } = useSiteDetails();
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   return /* @__PURE__ */ jsx(Transition.Root, { show: !!open, as: Fragment$1, children: /* @__PURE__ */ jsxs(Dialog, { as: "div", className: "relative z-[10000]", onClose: () => setOpen(false), children: [
     /* @__PURE__ */ jsx(
       Transition.Child,
@@ -20949,7 +20949,7 @@ const HeaderSideNav = ({ open, setOpen, activeSection }) => {
                 isActive && (!navItemProps.url.includes("#") || activeSection === navItemProps.url.split("#")[1].split("?")[0]) ? 'bg-[url("/assets/images/stories/background-story.webp")] bg-contain text-gray-900' : 'text-gray-600 hover:bg-[url("/assets/images/stories/background-story.webp")] bg-cover bg-center hover:text-gray-900'
               ),
               prefetch: "viewport",
-              children: /* @__PURE__ */ jsx("span", { className: "font-title m-auto lg:text-[95px] text-[40px] font-bold uppercase lg:hidden block pointer-events-none text-center lg:absolute text-black lg:text-[#FF0] lg:text-white lg:leading-[0] z-[9]", children: t2(navItemProps.label) })
+              children: /* @__PURE__ */ jsx("span", { className: "font-title m-auto lg:text-[95px] text-[40px] font-bold uppercase lg:hidden block pointer-events-none text-center lg:absolute text-black lg:text-[#FF0] lg:text-white lg:leading-[0] z-[9]", children: t(navItemProps.label) })
             },
             id
           )) }) }) })
@@ -21258,7 +21258,7 @@ const Header = () => {
   const [sideNavOpen, setSideNavOpen] = useState(false);
   const { headerNavigationItems: headerNavigationItems2 } = useSiteDetails();
   const { cart: cart2, toggleCartDrawer } = useCart();
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   const { activeSection } = useActiveSection(headerNavigationItems2);
   const rootLoader = useRootLoaderData();
   const hasProducts = rootLoader == null ? void 0 : rootLoader.hasPublishedProducts;
@@ -21326,7 +21326,7 @@ const Header = () => {
               ),
               prefetch: "viewport",
               children: [
-                t2(navItemProps.label),
+                t(navItemProps.label),
                 index == 0 && /* @__PURE__ */ jsx(
                   IconButton,
                   {
@@ -21594,7 +21594,7 @@ const checkout$1 = {
   phonePlaceholder: "Phone",
   saving: "Saving...",
   validation: {
-    requiredField: "Fields is required",
+    requiredField: "This field is required",
     emailInvalid: "Please enter a valid email"
   },
   saveAndContinue: "Save and continue",
@@ -21625,12 +21625,56 @@ const checkout$1 = {
     instructions3: "Use your phone number as the transfer content",
     instructions4: "Transfer the exact amount displayed",
     instructions5: "The administrator will check the payment and update the order status of your order",
-    instructionsPendingNote: "Your order will be in a pending payment status until the administrator confirms the payment."
+    instructionsPendingNote: "Your order will be in a pending payment status until the administrator confirms the payment.",
+    completeOrderButton: "Complete Order"
   },
   addPromoCode: "Add promo code",
   discountCode: "Discount code",
   applyCode: "Apply",
-  applyingCode: "Applying..."
+  applyingCode: "Applying...",
+  deliveryAndPayment: "Delivery & Payment",
+  deliveryMethodForAllItems: "Delivery method for: All items",
+  chooseDeliveryOption: "Choose your delivery option",
+  noShippingOptions: "No shipping options available",
+  paymentOptions: {
+    paypal: "PayPal",
+    bankTransfer: "Bank Transfer",
+    cashOnDelivery: "Cash on Delivery"
+  },
+  summary: {
+    itemsInCart: "Items in your cart",
+    subtotal: "Subtotal",
+    discount: "Discount",
+    shipping: "Shipping",
+    estimatedShipping: "Estimated Shipping",
+    taxes: "Taxes",
+    total: "Total",
+    remove: "Remove",
+    removing: "Removing",
+    productThumbnail: "Product thumbnail"
+  },
+  confirming: "Confirming...",
+  confirmAndPay: "Confirm & Pay",
+  completeOrder: "Complete Order",
+  sameAsShipping: "Same as shipping address",
+  emptyCart: {
+    title: "No items in your cart.",
+    description: "Add items to your cart",
+    startShopping: "Start shopping"
+  },
+  paypal: {
+    expressCheckout: "Express Checkout",
+    payWithPaypal: "Pay with PayPal",
+    errorUpdatingAccount: "Error updating account details",
+    paymentFailed: "Payment failed",
+    errorCompleteCheckout: "Error trying to complete checkout.",
+    errorSubmitPayment: "Error trying to submit payment.",
+    genericError: "PayPal error",
+    sdkLoadFailed: "Unable to load PayPal SDK",
+    paymentSuccess: "Payment successful!",
+    paymentCancelled: "You cancelled the payment.",
+    currencyNotice: "<strong>Currency conversion notice:</strong> Because PayPal / international card checkout does not directly support VND, your order total of <strong>{{vndTotal}}</strong> is automatically converted to <strong>{{usdTotal}}</strong> at the current Vietcombank exchange rate."
+  }
 };
 const shop$1 = "EAU DE PARFUM";
 const home$1 = {
@@ -21925,12 +21969,56 @@ const checkout = {
     instructions3: "Sử dụng số điện thoại của bạn làm nội dung chuyển khoản",
     instructions4: "Chuyển chính xác số tiền hiển thị",
     instructions5: "Quản trị viên sẽ kiểm tra thanh toán và cập nhật trạng thái đơn hàng của bạn",
-    instructionsPendingNote: "Đơn hàng của bạn sẽ ở trạng thái chờ thanh toán cho đến khi được quản trị viên xác nhận."
+    instructionsPendingNote: "Đơn hàng của bạn sẽ ở trạng thái chờ thanh toán cho đến khi được quản trị viên xác nhận.",
+    completeOrderButton: "Hoàn tất đơn hàng"
   },
   addPromoCode: "Thêm mã giảm giá",
   discountCode: "Mã giảm giá",
   applyCode: "Áp dụng",
-  applyingCode: "Đang áp dụng..."
+  applyingCode: "Đang áp dụng...",
+  deliveryAndPayment: "Giao hàng & Thanh toán",
+  deliveryMethodForAllItems: "Phương thức giao hàng cho: Tất cả sản phẩm",
+  chooseDeliveryOption: "Chọn phương thức giao hàng",
+  noShippingOptions: "Không có phương thức giao hàng khả dụng",
+  paymentOptions: {
+    paypal: "PayPal",
+    bankTransfer: "Chuyển khoản ngân hàng",
+    cashOnDelivery: "Thanh toán khi nhận hàng"
+  },
+  summary: {
+    itemsInCart: "Sản phẩm trong giỏ hàng",
+    subtotal: "Tạm tính",
+    discount: "Giảm giá",
+    shipping: "Phí vận chuyển",
+    estimatedShipping: "Phí vận chuyển dự kiến",
+    taxes: "Thuế",
+    total: "Tổng cộng",
+    remove: "Xóa",
+    removing: "Đang xóa",
+    productThumbnail: "Ảnh sản phẩm"
+  },
+  confirming: "Đang xác nhận...",
+  confirmAndPay: "Xác nhận & Thanh toán",
+  completeOrder: "Hoàn tất đơn hàng",
+  sameAsShipping: "Giống địa chỉ giao hàng",
+  emptyCart: {
+    title: "Giỏ hàng của bạn đang trống.",
+    description: "Hãy thêm sản phẩm vào giỏ hàng",
+    startShopping: "Bắt đầu mua sắm"
+  },
+  paypal: {
+    expressCheckout: "Thanh toán nhanh",
+    payWithPaypal: "Thanh toán bằng PayPal",
+    errorUpdatingAccount: "Lỗi cập nhật thông tin tài khoản",
+    paymentFailed: "Thanh toán thất bại",
+    errorCompleteCheckout: "Đã xảy ra lỗi khi hoàn tất thanh toán.",
+    errorSubmitPayment: "Đã xảy ra lỗi khi gửi thanh toán.",
+    genericError: "Lỗi PayPal",
+    sdkLoadFailed: "Không thể tải PayPal SDK",
+    paymentSuccess: "Thanh toán thành công!",
+    paymentCancelled: "Bạn đã hủy thanh toán.",
+    currencyNotice: "<strong>Lưu ý quy đổi tiền tệ:</strong> Cổng thanh toán quốc tế PayPal / Thẻ tín dụng không hỗ trợ trực tiếp VNĐ nên tổng đơn hàng <strong>{{vndTotal}}</strong> sẽ được tự động quy đổi sang <strong>{{usdTotal}}</strong> theo tỷ giá Vietcombank khi thanh toán."
+  }
 };
 const shop = "Cửa hàng nước hoa";
 const home = {
@@ -23440,7 +23528,7 @@ const HalfFanSlider = ({
   heading
 }) => {
   var _a, _b;
-  const { t: t2, currentLanguage } = useI18n();
+  const { t, currentLanguage } = useI18n();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
@@ -23485,8 +23573,8 @@ const HalfFanSlider = ({
       {
         id: "all",
         handle: "all",
-        h1: t2("products.thisIs"),
-        title: t2("products.allOfOur"),
+        h1: t("products.thisIs"),
+        title: t("products.allOfOur"),
         subtitle: "",
         linkto: "/collections",
         component: (isActive) => /* @__PURE__ */ jsx(AllCollection, { isActive })
@@ -23494,41 +23582,41 @@ const HalfFanSlider = ({
       {
         id: "thirsty",
         handle: "thirsty",
-        h1: t2("products.thisIsOur"),
-        title: t2("products.thirsty"),
-        subtitle: t2("products.thirstyDescription"),
+        h1: t("products.thisIsOur"),
+        title: t("products.thirsty"),
+        subtitle: t("products.thirstyDescription"),
         linkto: "/collections/thirsty",
         component: (isActive) => /* @__PURE__ */ jsx(ThirstyCollection, { isActive })
       },
       {
         id: "savouring",
         handle: "savouring",
-        h1: t2("products.thisIsOur"),
-        title: t2("products.savouring"),
-        subtitle: t2("products.savouringDescription"),
+        h1: t("products.thisIsOur"),
+        title: t("products.savouring"),
+        subtitle: t("products.savouringDescription"),
         linkto: "/collections/savouring",
         component: (isActive) => /* @__PURE__ */ jsx(SavouringCollection, { isActive })
       },
       {
         id: "icy",
         handle: "icy",
-        h1: t2("products.thisIsOur"),
-        title: t2("products.icy"),
-        subtitle: t2("products.icyDescription"),
+        h1: t("products.thisIsOur"),
+        title: t("products.icy"),
+        subtitle: t("products.icyDescription"),
         linkto: "/collections/icy",
         component: (isActive) => /* @__PURE__ */ jsx(IcyCollection, { isActive })
       },
       {
         id: "coming",
         handle: "coming",
-        h1: t2("products.newMagic"),
-        title: t2("products.comingSoon"),
+        h1: t("products.newMagic"),
+        title: t("products.comingSoon"),
         subtitle: "",
         linkto: "/collections",
         component: (isActive) => /* @__PURE__ */ jsx(ComingCollection, { isActive })
       }
     ];
-  }, [sliderCards, currentLanguage, t2]);
+  }, [sliderCards, currentLanguage, t]);
   const totalCards = initialCards.length;
   const angleOf = (index) => {
     if (totalCards <= 1) return 0;
@@ -23685,7 +23773,7 @@ const HalfFanSlider = ({
       prev();
     }
   };
-  const subtitle = isComingSoonCard(displayCard) ? t2("products.comingSoon") : displayCard.subtitle ? displayCard.subtitle : t2("products.collection");
+  const subtitle = isComingSoonCard(displayCard) ? t("products.comingSoon") : displayCard.subtitle ? displayCard.subtitle : t("products.collection");
   const subtitleColor = isComingSoonCard(displayCard) || isAllCard(displayCard) ? COLOR_YELLOW : COLOR_BLUE;
   const iconColor = subtitleColor;
   const firstAngle = angleOf(0);
@@ -23783,7 +23871,7 @@ const HalfFanSlider = ({
                     onKeyDown: (event) => handleCardKeyDown(event, i),
                     role: "button",
                     tabIndex: 0,
-                    "aria-label": `${t2("products.collection")}: ${card.title}`,
+                    "aria-label": `${t("products.collection")}: ${card.title}`,
                     className: "absolute left-1/2 collection-card-item cursor-pointer outline-none",
                     style: {
                       bottom: geo.cardBottom,
@@ -23885,7 +23973,7 @@ const HalfFanSlider = ({
                                 }
                               ),
                               /* @__PURE__ */ jsx("div", { className: "relative w-full h-full", children: card.component(isFocused, hasFocus) }),
-                              cardIsComingSoon && /* @__PURE__ */ jsx("div", { className: "pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-3", children: /* @__PURE__ */ jsx("span", { className: "rounded-full bg-black/70 px-3 py-1 font-title text-[10px] xl:text-xs font-bold uppercase tracking-wider text-white", children: t2("products.coming") }) })
+                              cardIsComingSoon && /* @__PURE__ */ jsx("div", { className: "pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-3", children: /* @__PURE__ */ jsx("span", { className: "rounded-full bg-black/70 px-3 py-1 font-title text-[10px] xl:text-xs font-bold uppercase tracking-wider text-white", children: t("products.coming") }) })
                             ]
                           },
                           `face-${face}`
@@ -24223,26 +24311,30 @@ function calculateEstimatedShipping(shippingOptions) {
 const formatDate = (date, format = "en-US") => {
   return new Intl.DateTimeFormat(format, { dateStyle: "medium" }).format(date);
 };
-const requiredFieldMessage = t("checkout.validation.requiredField", "Fields is required");
-const accountDetailsSchema = z$1.object({
-  cartId: z$1.string(),
-  customerId: z$1.string().optional(),
-  email: z$1.string().email(t("checkout.validation.emailInvalid", "Please enter a valid email")),
-  shippingAddress: z$1.object({
-    firstName: z$1.string().min(1, requiredFieldMessage),
-    lastName: z$1.string().min(1, requiredFieldMessage),
-    company: z$1.string().optional(),
-    address1: z$1.string().min(1, requiredFieldMessage),
-    address2: z$1.string().optional(),
-    city: z$1.string().min(1, requiredFieldMessage),
-    province: z$1.string().min(1, requiredFieldMessage),
-    countryCode: z$1.string().min(1, requiredFieldMessage),
-    postalCode: z$1.string().min(1, requiredFieldMessage),
-    phone: z$1.string().min(1, requiredFieldMessage)
-  }),
-  shippingAddressId: z$1.string(),
-  isExpressCheckout: z$1.boolean().optional()
-});
+const defaultTranslate = (_key, defaultValue) => defaultValue;
+const createAccountDetailsSchema = (translate = defaultTranslate) => {
+  const requiredFieldMessage = translate("checkout.validation.requiredField", "This field is required");
+  return z$1.object({
+    cartId: z$1.string(),
+    customerId: z$1.string().optional(),
+    email: z$1.string().email(translate("checkout.validation.emailInvalid", "Please enter a valid email")),
+    shippingAddress: z$1.object({
+      firstName: z$1.string().min(1, requiredFieldMessage),
+      lastName: z$1.string().min(1, requiredFieldMessage),
+      company: z$1.string().optional(),
+      address1: z$1.string().min(1, requiredFieldMessage),
+      address2: z$1.string().optional(),
+      city: z$1.string().min(1, requiredFieldMessage),
+      province: z$1.string().min(1, requiredFieldMessage),
+      countryCode: z$1.string().min(1, requiredFieldMessage),
+      postalCode: z$1.string().min(1, requiredFieldMessage),
+      phone: z$1.string().min(1, requiredFieldMessage)
+    }),
+    shippingAddressId: z$1.string(),
+    isExpressCheckout: z$1.boolean().optional()
+  });
+};
+const accountDetailsSchema = createAccountDetailsSchema();
 async function action$c(actionArgs) {
   const {
     errors,
@@ -24270,7 +24362,8 @@ async function action$c(actionArgs) {
 const route5 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   accountDetailsSchema,
-  action: action$c
+  action: action$c,
+  createAccountDetailsSchema
 }, Symbol.toStringTag, { value: "Module" }));
 const billingAddressSchema = z$1.object({
   cartId: z$1.string(),
@@ -26279,7 +26372,7 @@ const ProductTemplate = ({ product: product2, productContent }) => {
       }
     );
   }
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   const description = product2.description || "";
   const notes = (productContent == null ? void 0 : productContent.notes) || "";
   const ingredients = (productContent == null ? void 0 : productContent.ingredients) || "";
@@ -26515,14 +26608,14 @@ const ProductTemplate = ({ product: product2, productContent }) => {
                       size: "image",
                       disabled: isAddingToCart || isBuyingNow,
                       className: "disabled:opacity-50 disabled:cursor-not-allowed",
-                      children: /* @__PURE__ */ jsx("img", { src: "/assets/images/add-to-cart.svg", alt: t2("product.addToCart"), className: "w-auto h-[80px] xl:h-[108px]" })
+                      children: /* @__PURE__ */ jsx("img", { src: "/assets/images/add-to-cart.svg", alt: t("product.addToCart"), className: "w-auto h-[80px] xl:h-[108px]" })
                     }
                   ) : /* @__PURE__ */ jsx(
                     SubmitButton,
                     {
                       disabled: true,
                       className: "pointer-events-none !h-12 w-full !text-base !font-bold opacity-50",
-                      children: soldOut ? t2("product.soldOut") : t2("product.unavailable") || "Unavailable"
+                      children: soldOut ? t("product.soldOut") : t("product.unavailable") || "Unavailable"
                     }
                   ) })
                 ] })
@@ -26537,18 +26630,18 @@ const ProductTemplate = ({ product: product2, productContent }) => {
                     onClick: handleBuyNow,
                     disabled: isAddingToCart || isBuyingNow,
                     className: "!h-12 whitespace-nowrap !text-base !font-bold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed",
-                    children: isBuyingNow ? t2("product.processing") : t2("product.buyNow")
+                    children: isBuyingNow ? t("product.processing") : t("product.buyNow")
                   }
                 ) : /* @__PURE__ */ jsx(
                   Button,
                   {
                     disabled: true,
                     className: "pointer-events-none !h-12 !text-base !font-bold opacity-50 bg-gray-300 text-gray-500",
-                    children: soldOut ? t2("product.soldOut") : t2("product.unavailable") || "Unavailable"
+                    children: soldOut ? t("product.soldOut") : t("product.unavailable") || "Unavailable"
                   }
                 ) }) }),
                 productSelectOptions && productSelectOptions.length > 5 && /* @__PURE__ */ jsxs("section", { "aria-labelledby": "product-options", className: "product-options", children: [
-                  /* @__PURE__ */ jsx("h2", { id: "product-options", className: "sr-only", children: t2("product.productOptions") }),
+                  /* @__PURE__ */ jsx("h2", { id: "product-options", className: "sr-only", children: t("product.productOptions") }),
                   /* @__PURE__ */ jsx("div", { className: "space-y-4", children: productSelectOptions.map((option, optionIndex) => /* @__PURE__ */ jsx(
                     ProductOptionSelectorSelect,
                     {
@@ -26561,7 +26654,7 @@ const ProductTemplate = ({ product: product2, productContent }) => {
                   )) })
                 ] }),
                 productSelectOptions && productSelectOptions.length <= 5 && /* @__PURE__ */ jsxs("section", { "aria-labelledby": "product-options", className: "product-options my-6 grid gap-4", children: [
-                  /* @__PURE__ */ jsx("h2", { id: "product-options", className: "sr-only", children: t2("product.productOptions") }),
+                  /* @__PURE__ */ jsx("h2", { id: "product-options", className: "sr-only", children: t("product.productOptions") }),
                   productSelectOptions.map((option, optionIndex) => /* @__PURE__ */ jsx("div", { children: /* @__PURE__ */ jsx(
                     ProductOptionSelectorRadio,
                     {
@@ -26579,9 +26672,9 @@ const ProductTemplate = ({ product: product2, productContent }) => {
               ] }),
               /* @__PURE__ */ jsx("div", { className: "container mx-auto grid grid-cols-12 px-8 gap-[20px]", children: /* @__PURE__ */ jsx("hr", { className: "col-span-8 border-t-[1px] border-primary" }) }),
               /* @__PURE__ */ jsxs("div", { className: "container mx-auto my-6 xl:my-12 grid grid-cols-12 xl:px-8 p-4 gap-[20px]", children: [
-                !!ingredients && /* @__PURE__ */ jsx(Collasape, { className: "col-span-12 p-4 rounded-[32px] shadow-[0px_4px_6px_0px_#00000040]", title: t2("product.ingredients"), initiallyOpen: false, children: /* @__PURE__ */ jsx("div", { dangerouslySetInnerHTML: { __html: ingredients } }) }),
-                !!precautionsOfUse && /* @__PURE__ */ jsx(Collasape, { className: "col-span-12 p-4 rounded-[32px] shadow-[0px_4px_6px_0px_#00000040]", title: t2("product.precautionsOfUse"), initiallyOpen: false, children: /* @__PURE__ */ jsx("div", { dangerouslySetInnerHTML: { __html: precautionsOfUse } }) }),
-                !!applicationTips && /* @__PURE__ */ jsx(Collasape, { className: "col-span-12 p-4 rounded-[32px] shadow-[0px_4px_6px_0px_#00000040]", title: t2("product.applicationTips"), initiallyOpen: false, children: /* @__PURE__ */ jsx("div", { dangerouslySetInnerHTML: { __html: applicationTips } }) })
+                !!ingredients && /* @__PURE__ */ jsx(Collasape, { className: "col-span-12 p-4 rounded-[32px] shadow-[0px_4px_6px_0px_#00000040]", title: t("product.ingredients"), initiallyOpen: false, children: /* @__PURE__ */ jsx("div", { dangerouslySetInnerHTML: { __html: ingredients } }) }),
+                !!precautionsOfUse && /* @__PURE__ */ jsx(Collasape, { className: "col-span-12 p-4 rounded-[32px] shadow-[0px_4px_6px_0px_#00000040]", title: t("product.precautionsOfUse"), initiallyOpen: false, children: /* @__PURE__ */ jsx("div", { dangerouslySetInnerHTML: { __html: precautionsOfUse } }) }),
+                !!applicationTips && /* @__PURE__ */ jsx(Collasape, { className: "col-span-12 p-4 rounded-[32px] shadow-[0px_4px_6px_0px_#00000040]", title: t("product.applicationTips"), initiallyOpen: false, children: /* @__PURE__ */ jsx("div", { dangerouslySetInnerHTML: { __html: applicationTips } }) })
               ] }),
               (!!ingredients || !!precautionsOfUse || !!applicationTips) && /* @__PURE__ */ jsx("div", { className: "container mx-auto grid grid-cols-12 px-8 gap-[20px]", children: /* @__PURE__ */ jsx("hr", { className: "col-span-8 border-t-[1px] border-primary" }) })
             ] }) })
@@ -26690,7 +26783,7 @@ const products_$productHandle = UNSAFE_withComponentProps(function ProductDetail
     productContent
   } = useLoaderData();
   const {
-    t: t2
+    t
   } = useI18n();
   return /* @__PURE__ */ jsxs(Fragment, {
     children: [/* @__PURE__ */ jsx(ProductTemplate, {
@@ -26698,7 +26791,7 @@ const products_$productHandle = UNSAFE_withComponentProps(function ProductDetail
       productContent
     }), /* @__PURE__ */ jsx(ProductList, {
       className: "!pb-[100px] xl:px-9",
-      heading: t2("success.youMayAlsoLike")
+      heading: t("success.youMayAlsoLike")
     })]
   });
 });
@@ -27022,7 +27115,7 @@ const loader$h = async ({
 const collections__index = UNSAFE_withComponentProps(function ProductCollectionRoute2() {
   const data2 = useLoaderData();
   const {
-    t: t2
+    t
   } = useI18n();
   if (!data2) return null;
   const {
@@ -27036,10 +27129,10 @@ const collections__index = UNSAFE_withComponentProps(function ProductCollectionR
         className: "inline-block justify-center bg-white z-10 relative px-16 text-center",
         children: [/* @__PURE__ */ jsx("span", {
           className: " font-centuryBook block leading-normal xl:leading-tight",
-          children: t2("products.all")
+          children: t("products.all")
         }), /* @__PURE__ */ jsx("span", {
           className: "font-bold font-title uppercase",
-          children: t2("products.collections")
+          children: t("products.collections")
         })]
       })
     }), collectionsWithProducts.length > 1 && /* @__PURE__ */ jsx("div", {
@@ -27271,24 +27364,24 @@ const route26 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.definePrope
 }, Symbol.toStringTag, { value: "Module" }));
 const checkout_success = UNSAFE_withComponentProps(function CheckoutSuccessRoute() {
   const {
-    t: t2
+    t
   } = useI18n();
   return /* @__PURE__ */ jsxs(Container, {
     children: [/* @__PURE__ */ jsxs("div", {
       className: "bg-[url('/assets/images/checkout/success-bg.png')] bg-contain lg:bg-center bg-no-repeat contact-success-message text-center mt-8",
       children: [/* @__PURE__ */ jsx("p", {
         className: "text-[65px] xl:text-[120px] font-centuryBook italic",
-        children: t2("success.hurray")
+        children: t("success.hurray")
       }), /* @__PURE__ */ jsx("p", {
         className: "text-[30px] xl:text-[70px] font-title font-bold",
-        children: t2("success.weGotU")
+        children: t("success.weGotU")
       }), /* @__PURE__ */ jsx("p", {
         className: "text-[18px] xl:text-[30px] font-title font-light",
-        children: t2("success.deliveringSweetness")
+        children: t("success.deliveringSweetness")
       })]
     }), /* @__PURE__ */ jsx(ProductList, {
       className: "py-8 xl:!py-[100px] xl:px-9",
-      heading: t2("success.youMayAlsoLike")
+      heading: t("success.youMayAlsoLike")
     })]
   });
 });
@@ -27439,7 +27532,7 @@ const CheckoutAccountDetails = () => {
       label: country.display_name
     }));
   })) ?? [], [regions]);
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   const checkoutAccountDetailsFormFetcher = useFetcher({ key: FetcherKeys.cart.accountDetails });
   const { customer } = useCustomer();
   const { step, setStep, goToNextStep, cart: cart2, isCartMutating } = useCheckout();
@@ -27465,7 +27558,7 @@ const CheckoutAccountDetails = () => {
     shippingAddressId: initialShippingAddressId
   };
   const form = useRemixForm({
-    resolver: zodResolver(accountDetailsSchema),
+    resolver: zodResolver(createAccountDetailsSchema(t)),
     defaultValues,
     fetcher: checkoutAccountDetailsFormFetcher,
     submitConfig: {
@@ -27505,10 +27598,10 @@ const CheckoutAccountDetails = () => {
     form.setValue("shippingAddress.countryCode", value);
   };
   return /* @__PURE__ */ jsxs("div", { className: "checkout-account-details", children: [
-    /* @__PURE__ */ jsx(CheckoutSectionHeader, { completed: showCompleted, setStep, step: CheckoutStep.ACCOUNT_DETAILS, children: t2("checkout.accountDetails") }),
-    !isActiveStep && isComplete && /* @__PURE__ */ jsx(AddressDisplay, { title: t2("checkout.shippingAddress"), address: shippingAddress, countryOptions }),
+    /* @__PURE__ */ jsx(CheckoutSectionHeader, { completed: showCompleted, setStep, step: CheckoutStep.ACCOUNT_DETAILS, children: t("checkout.accountDetails") }),
+    !isActiveStep && isComplete && /* @__PURE__ */ jsx(AddressDisplay, { title: t("checkout.shippingAddress"), address: shippingAddress, countryOptions }),
     isActiveStep && /* @__PURE__ */ jsxs(Fragment, { children: [
-      (customer == null ? void 0 : customer.email) ? /* @__PURE__ */ jsx("p", { className: "mt-2 text-sm mb-2", children: t2("checkout.toGetStartedSelect") }) : /* @__PURE__ */ jsx("p", { className: "mt-2 text-sm mb-4", children: t2("checkout.toGetStartedEnter") }),
+      (customer == null ? void 0 : customer.email) ? /* @__PURE__ */ jsx("p", { className: "mt-2 text-sm mb-2", children: t("checkout.toGetStartedSelect") }) : /* @__PURE__ */ jsx("p", { className: "mt-2 text-sm mb-4", children: t("checkout.toGetStartedEnter") }),
       /* @__PURE__ */ jsx(RemixFormProvider, { ...form, children: /* @__PURE__ */ jsxs(checkoutAccountDetailsFormFetcher.Form, { id: "checkout-account-details-form", onSubmit: form.handleSubmit, children: [
         /* @__PURE__ */ jsx(TextField, { type: "hidden", name: "cartId" }),
         /* @__PURE__ */ jsx(TextField, { type: "hidden", name: "customerId" }),
@@ -27518,8 +27611,8 @@ const CheckoutAccountDetails = () => {
             name: "email",
             type: "email",
             autoComplete: "email",
-            placeholder: t2("checkout.emailAddressPlaceholder"),
-            label: t2("checkout.emailAddress"),
+            placeholder: t("checkout.emailAddressPlaceholder"),
+            label: t("checkout.emailAddress"),
             className: "[&_input]:!ring-0 mb-2"
           }
         ),
@@ -27530,8 +27623,8 @@ const CheckoutAccountDetails = () => {
             {
               name: "shippingAddress.firstName",
               type: "text",
-              label: t2("checkout.firstName"),
-              placeholder: t2("checkout.firstNamePlaceholder")
+              label: t("checkout.firstName"),
+              placeholder: t("checkout.firstNamePlaceholder")
             }
           ) }),
           /* @__PURE__ */ jsx("div", { children: /* @__PURE__ */ jsx(
@@ -27539,8 +27632,8 @@ const CheckoutAccountDetails = () => {
             {
               name: "shippingAddress.lastName",
               type: "text",
-              label: t2("checkout.lastName"),
-              placeholder: t2("checkout.lastNamePlaceholder")
+              label: t("checkout.lastName"),
+              placeholder: t("checkout.lastNamePlaceholder")
             }
           ) })
         ] }),
@@ -27549,8 +27642,8 @@ const CheckoutAccountDetails = () => {
           {
             name: "shippingAddress.company",
             type: "text",
-            label: t2("checkout.company"),
-            placeholder: t2("checkout.companyPlaceholder")
+            label: t("checkout.company"),
+            placeholder: t("checkout.companyPlaceholder")
           }
         ) }),
         /* @__PURE__ */ jsx("div", { className: "mt-4", children: /* @__PURE__ */ jsx(
@@ -27558,8 +27651,8 @@ const CheckoutAccountDetails = () => {
           {
             name: "shippingAddress.address1",
             type: "text",
-            label: t2("checkout.address"),
-            placeholder: t2("checkout.addressPlaceholder")
+            label: t("checkout.address"),
+            placeholder: t("checkout.addressPlaceholder")
           }
         ) }),
         /* @__PURE__ */ jsx("div", { className: "mt-4", children: /* @__PURE__ */ jsx(
@@ -27567,8 +27660,8 @@ const CheckoutAccountDetails = () => {
           {
             name: "shippingAddress.address2",
             type: "text",
-            label: t2("checkout.apartmentSuite"),
-            placeholder: t2("checkout.apartmentSuitePlaceholder")
+            label: t("checkout.apartmentSuite"),
+            placeholder: t("checkout.apartmentSuitePlaceholder")
           }
         ) }),
         /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-2 gap-4 mt-4", children: [
@@ -27577,8 +27670,8 @@ const CheckoutAccountDetails = () => {
             {
               name: "shippingAddress.city",
               type: "text",
-              label: t2("checkout.city"),
-              placeholder: t2("checkout.cityPlaceholder")
+              label: t("checkout.city"),
+              placeholder: t("checkout.cityPlaceholder")
             }
           ) }),
           /* @__PURE__ */ jsx("div", { children: /* @__PURE__ */ jsx(
@@ -27586,8 +27679,8 @@ const CheckoutAccountDetails = () => {
             {
               name: "shippingAddress.province",
               type: "text",
-              label: t2("checkout.province"),
-              placeholder: t2("checkout.provincePlaceholder")
+              label: t("checkout.province"),
+              placeholder: t("checkout.provincePlaceholder")
             }
           ) })
         ] }),
@@ -27597,12 +27690,12 @@ const CheckoutAccountDetails = () => {
             {
               name: "shippingAddress.postalCode",
               type: "text",
-              label: t2("checkout.postalCode"),
-              placeholder: t2("checkout.postalCodePlaceholder")
+              label: t("checkout.postalCode"),
+              placeholder: t("checkout.postalCodePlaceholder")
             }
           ) }),
           /* @__PURE__ */ jsx("div", { children: /* @__PURE__ */ jsxs("div", { className: "form-item grid gap-2 w-full [&_input]:!h-12 [&_input]:border-gray-200 [&_input]:!bg-white [&_input]:text-[16px] [&_input]:shadow-sm [&_input]:!ring-0 [&_input:-webkit-autofill]:!transition-[background-color_5000s_ease-in-out_0s] [&_input:-webkit-autofill]:!shadow-[0_0_0_1000px_white_inset] [&_label]:text-[16px] [&_label]:text-gray-600", children: [
-            /* @__PURE__ */ jsx(Label$1, { htmlFor: "country", children: t2("checkout.country") }),
+            /* @__PURE__ */ jsx(Label$1, { htmlFor: "country", children: t("checkout.country") }),
             /* @__PURE__ */ jsx(
               Select,
               {
@@ -27619,13 +27712,13 @@ const CheckoutAccountDetails = () => {
           {
             name: "shippingAddress.phone",
             type: "tel",
-            label: t2("checkout.phone"),
-            placeholder: t2("checkout.phonePlaceholder")
+            label: t("checkout.phone"),
+            placeholder: t("checkout.phonePlaceholder")
           }
         ) }),
         /* @__PURE__ */ jsxs(Actions, { children: [
-          /* @__PURE__ */ jsx(SubmitButton, { disabled: isSubmitting || isCartMutating, children: isSubmitting ? t2("checkout.saving") : t2("checkout.saveAndContinue") }),
-          isComplete && /* @__PURE__ */ jsx(Button, { disabled: isSubmitting, onClick: handleCancel, children: t2("checkout.cancelEdit") })
+          /* @__PURE__ */ jsx(SubmitButton, { disabled: isSubmitting || isCartMutating, children: isSubmitting ? t("checkout.saving") : t("checkout.saveAndContinue") }),
+          isComplete && /* @__PURE__ */ jsx(Button, { disabled: isSubmitting, onClick: handleCancel, children: t("checkout.cancelEdit") })
         ] })
       ] }) })
     ] })
@@ -27685,6 +27778,7 @@ const ShippingOptionsRadioGroup = ({
   onValueChange,
   disabled
 }) => {
+  const { t } = useI18n();
   const form = useRemixFormContext();
   const isSubmitting = form.formState.isSubmitting;
   const handleChange = async (newValue) => {
@@ -27697,7 +27791,7 @@ const ShippingOptionsRadioGroup = ({
     }
   };
   if (!shippingOptions.length) {
-    return /* @__PURE__ */ jsx("div", { children: "No shipping options available" });
+    return /* @__PURE__ */ jsx("div", { children: t("checkout.noShippingOptions") });
   }
   return /* @__PURE__ */ jsx(
     RadioGroup$1,
@@ -27728,6 +27822,7 @@ const CheckoutDeliveryMethod = () => {
   var _a, _b, _c;
   const fetcher = useFetcher();
   const { step, shippingOptions, setStep, goToNextStep, cart: cart2, isCartMutating } = useCheckout();
+  const { t } = useI18n();
   const isActiveStep = step === CheckoutStep.PAYMENT;
   const isSubmitting = ["submitting", "loading"].includes(fetcher.state);
   if (!cart2) return null;
@@ -27758,7 +27853,7 @@ const CheckoutDeliveryMethod = () => {
   }, [isSubmitting, isComplete]);
   const showCompleted = !isActiveStep && hasCompletedAccountDetails;
   return /* @__PURE__ */ jsxs("div", { className: "checkout-delivery-method", children: [
-    /* @__PURE__ */ jsx(CheckoutSectionHeader, { completed: showCompleted, setStep, step: CheckoutStep.PAYMENT, children: "Delivery & Payment" }),
+    /* @__PURE__ */ jsx(CheckoutSectionHeader, { completed: showCompleted, setStep, step: CheckoutStep.PAYMENT, children: t("checkout.deliveryAndPayment") }),
     !isActiveStep && /* @__PURE__ */ jsxs(Fragment, { children: [
       ((_b = cart2.shipping_methods) == null ? void 0 : _b.length) === 0 && /* @__PURE__ */ jsx(StripeSecurityImage, { className: "mt-4" }),
       /* @__PURE__ */ jsx("dl", { children: (_c = cart2.shipping_methods) == null ? void 0 : _c.map((shippingMethod, shippingMethodIndex) => {
@@ -27766,7 +27861,7 @@ const CheckoutDeliveryMethod = () => {
         const { id, shipping_option_id, amount } = shippingMethod;
         const shipping_option = shippingOptions.find((so) => so.id === shipping_option_id);
         return /* @__PURE__ */ jsxs(Fragment$1, { children: [
-          /* @__PURE__ */ jsx("dt", { className: `${shippingMethodIndex > 0 ? "mt-6" : "mt-4"} text-sm font-bold text-gray-700`, children: "Delivery method for: All items" }),
+          /* @__PURE__ */ jsx("dt", { className: `${shippingMethodIndex > 0 ? "mt-6" : "mt-4"} text-sm font-bold text-gray-700`, children: t("checkout.deliveryMethodForAllItems") }),
           /* @__PURE__ */ jsxs("dd", { className: "mt-0.5", children: [
             shipping_option == null ? void 0 : shipping_option.name,
             " (",
@@ -27786,7 +27881,7 @@ const CheckoutDeliveryMethod = () => {
           if (shippingOptions2.length < 1) return null;
           return /* @__PURE__ */ jsxs(Fragment$1, { children: [
             shippingOptionProfileIndex > 0 && /* @__PURE__ */ jsx("hr", { className: "my-6" }),
-            !!((_a2 = cart2 == null ? void 0 : cart2.shipping_methods) == null ? void 0 : _a2.length) && /* @__PURE__ */ jsx(Alert, { type: "info", className: "my-6", children: "Choose your delivery option" }),
+            !!((_a2 = cart2 == null ? void 0 : cart2.shipping_methods) == null ? void 0 : _a2.length) && /* @__PURE__ */ jsx(Alert, { type: "info", className: "my-6", children: t("checkout.chooseDeliveryOption") }),
             /* @__PURE__ */ jsx(
               ShippingOptionsRadioGroup,
               {
@@ -27812,6 +27907,7 @@ const useEnv = () => {
 const CheckoutOrderSummaryItem = ({ item, name }) => {
   var _a, _b, _c, _d, _e, _f, _g, _h;
   const { cart: cart2 } = useCheckout();
+  const { t } = useI18n();
   const removeCartItem = useRemoveCartItem();
   const handleRemoveFromCart = () => removeCartItem.submit(item);
   const isRemovingFromCart = ["loading", "submitting"].includes(removeCartItem.state);
@@ -27822,7 +27918,7 @@ const CheckoutOrderSummaryItem = ({ item, name }) => {
       Image,
       {
         src: thumbnailSrc,
-        alt: item.product_title || "product thumbnail",
+        alt: item.product_title || t("checkout.summary.productThumbnail"),
         maxWidth: 320,
         className: "w-20 rounded-md"
       }
@@ -27833,7 +27929,7 @@ const CheckoutOrderSummaryItem = ({ item, name }) => {
           /* @__PURE__ */ jsx("h4", { className: "text-base", children: /* @__PURE__ */ jsx(Link$1, { to: `/products/${item.product_handle}`, className: "font-bold text-gray-700 hover:text-gray-800", children: item.product_title }) }),
           /* @__PURE__ */ jsx("p", { className: "mt-0.5 text-sm text-gray-500", children: item.variant_title })
         ] }),
-        /* @__PURE__ */ jsx("div", { className: "ml-4 flow-root flex-shrink-0", children: /* @__PURE__ */ jsx(Button, { variant: "link", onClick: handleRemoveFromCart, disabled: isRemovingFromCart, className: "text-sm", children: isRemovingFromCart ? "Removing" : "Remove" }) })
+        /* @__PURE__ */ jsx("div", { className: "ml-4 flow-root flex-shrink-0", children: /* @__PURE__ */ jsx(Button, { variant: "link", onClick: handleRemoveFromCart, disabled: isRemovingFromCart, className: "text-sm", children: isRemovingFromCart ? t("checkout.summary.removing") : t("checkout.summary.remove") }) })
       ] }),
       /* @__PURE__ */ jsxs("div", { className: "flex flex-1 items-end justify-between pt-2", children: [
         /* @__PURE__ */ jsx("div", { className: "mr-4", children: /* @__PURE__ */ jsx(LineItemQuantitySelect, { formId: `quantity-${name}-${item.id}`, item }) }),
@@ -27862,7 +27958,7 @@ const RemovePromotionCodeButton = ({ cart: cart2, promotion }) => {
 };
 const CheckoutOrderSummaryDiscountCode = ({ cart: cart2 }) => {
   var _a, _b, _c, _d;
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   const formRef = useRef(null);
   const inputRef = useRef(null);
   const fetcher = useFetcher();
@@ -27897,7 +27993,7 @@ const CheckoutOrderSummaryDiscountCode = ({ cart: cart2 }) => {
     }, 0);
   };
   return /* @__PURE__ */ jsxs("div", { className: "mb-6", children: [
-    !isFormVisible && /* @__PURE__ */ jsx("div", { children: /* @__PURE__ */ jsx(ButtonLink, { size: "sm", onClick: handleAddCodeClick, children: t2("checkout.addPromoCode") }) }),
+    !isFormVisible && /* @__PURE__ */ jsx("div", { children: /* @__PURE__ */ jsx(ButtonLink, { size: "sm", onClick: handleAddCodeClick, children: t("checkout.addPromoCode") }) }),
     isFormVisible && /* @__PURE__ */ jsxs(Fragment, { children: [
       /* @__PURE__ */ jsx(RemixFormProvider, { ...form, children: /* @__PURE__ */ jsxs(fetcher.Form, { ref: formRef, onSubmit: form.handleSubmit, children: [
         /* @__PURE__ */ jsx("input", { type: "hidden", name: "cartId", value: cart2.id }),
@@ -27907,11 +28003,11 @@ const CheckoutOrderSummaryDiscountCode = ({ cart: cart2 }) => {
             {
               name: "code",
               className: "flex-grow",
-              placeholder: t2("checkout.discountCode"),
-              "aria-label": t2("checkout.discountCode")
+              placeholder: t("checkout.discountCode"),
+              "aria-label": t("checkout.discountCode")
             }
           ),
-          /* @__PURE__ */ jsx(SubmitButton, { type: "submit", className: "flex-shrink-0 flex-grow-0", disabled: isSubmitting, children: isSubmitting ? t2("checkout.applyingCode") : t2("checkout.applyCode") })
+          /* @__PURE__ */ jsx(SubmitButton, { type: "submit", className: "flex-shrink-0 flex-grow-0", disabled: isSubmitting, children: isSubmitting ? t("checkout.applyingCode") : t("checkout.applyCode") })
         ] }),
         /* @__PURE__ */ jsx(FormError, {})
       ] }) }),
@@ -27929,6 +28025,7 @@ const CheckoutOrderSummaryTotalsItem = ({
   /* @__PURE__ */ jsx("dd", { className: "font-bold text-gray-900", children: formatPrice(amount || 0, { currency: region == null ? void 0 : region.currency_code }) })
 ] });
 const CheckoutOrderSummaryTotals = ({ shippingOptions, cart: cart2 }) => {
+  const { t } = useI18n();
   const shippingMethods = cart2.shipping_methods || [];
   const hasShippingMethod = shippingMethods.length > 0;
   const estimatedShipping = calculateEstimatedShipping(shippingOptions);
@@ -27939,15 +28036,15 @@ const CheckoutOrderSummaryTotals = ({ shippingOptions, cart: cart2 }) => {
   return /* @__PURE__ */ jsxs("div", { className: "border-t border-gray-200 px-4 py-6 sm:px-6", children: [
     /* @__PURE__ */ jsx(CheckoutOrderSummaryDiscountCode, { cart: cart2 }),
     /* @__PURE__ */ jsxs("dl", { className: "flex flex-col gap-2", children: [
-      /* @__PURE__ */ jsx(CheckoutOrderSummaryTotalsItem, { label: "Subtotal", amount: cart2.item_subtotal, region: cart2.region }),
-      discountTotal > 0 && /* @__PURE__ */ jsx(CheckoutOrderSummaryTotalsItem, { label: "Discount", amount: -discountTotal, region: cart2.region }),
-      hasShippingMethod && /* @__PURE__ */ jsx(CheckoutOrderSummaryTotalsItem, { label: "Shipping", amount: shippingAmount, region: cart2.region }),
-      !hasShippingMethod && /* @__PURE__ */ jsx(CheckoutOrderSummaryTotalsItem, { label: "Estimated Shipping", amount: estimatedShipping, region: cart2.region }),
-      /* @__PURE__ */ jsx(CheckoutOrderSummaryTotalsItem, { label: "Taxes", amount: cart2.tax_total, region: cart2.region }),
+      /* @__PURE__ */ jsx(CheckoutOrderSummaryTotalsItem, { label: t("checkout.summary.subtotal"), amount: cart2.item_subtotal, region: cart2.region }),
+      discountTotal > 0 && /* @__PURE__ */ jsx(CheckoutOrderSummaryTotalsItem, { label: t("checkout.summary.discount"), amount: -discountTotal, region: cart2.region }),
+      hasShippingMethod && /* @__PURE__ */ jsx(CheckoutOrderSummaryTotalsItem, { label: t("checkout.summary.shipping"), amount: shippingAmount, region: cart2.region }),
+      !hasShippingMethod && /* @__PURE__ */ jsx(CheckoutOrderSummaryTotalsItem, { label: t("checkout.summary.estimatedShipping"), amount: estimatedShipping, region: cart2.region }),
+      /* @__PURE__ */ jsx(CheckoutOrderSummaryTotalsItem, { label: t("checkout.summary.taxes"), amount: cart2.tax_total, region: cart2.region }),
       /* @__PURE__ */ jsx(
         CheckoutOrderSummaryTotalsItem,
         {
-          label: "Total",
+          label: t("checkout.summary.total"),
           amount: total,
           className: "border-t border-gray-200 pt-6 !text-xl",
           region: cart2.region
@@ -27958,9 +28055,10 @@ const CheckoutOrderSummaryTotals = ({ shippingOptions, cart: cart2 }) => {
 };
 const CheckoutOrderSummary = ({ submitButton, name }) => {
   const { shippingOptions, cart: cart2 } = useCheckout();
+  const { t } = useI18n();
   if (!cart2) return null;
   return /* @__PURE__ */ jsxs("div", { className: "my-0 rounded-lg border border-gray-200 bg-white shadow-sm", children: [
-    /* @__PURE__ */ jsx("h3", { className: "sr-only", children: "Items in your cart" }),
+    /* @__PURE__ */ jsx("h3", { className: "sr-only", children: t("checkout.summary.itemsInCart") }),
     /* @__PURE__ */ jsx(CheckoutOrderSummaryItems, { cart: cart2, name }),
     /* @__PURE__ */ jsx(
       CheckoutOrderSummaryTotals,
@@ -28111,6 +28209,7 @@ const CompleteCheckoutForm = ({
 }) => {
   var _a, _b;
   const { activePaymentSession, cart: cart2, isCartMutating } = useCheckout();
+  const { t } = useI18n();
   const completeCartFetcher = useFetcher({ key: FetcherKeys.cart.completeCheckout });
   const [submitting, setSubmitting] = useState(false);
   const isSubmitting = ["submitting", "loading"].includes(completeCartFetcher.state) || submitting;
@@ -28173,7 +28272,7 @@ const CompleteCheckoutForm = ({
       form: id,
       className: "w-full lg:w-auto",
       disabled: isSubmitting || isCartMutating || !sameAsShipping && !billingAddress,
-      children: isSubmitting ? "Confirming..." : submitMessage ?? "Confirm & Pay"
+      children: isSubmitting ? t("checkout.confirming") : submitMessage ?? t("checkout.confirmAndPay")
     }
   );
   if (!activePaymentSession) return null;
@@ -28181,8 +28280,8 @@ const CompleteCheckoutForm = ({
     /* @__PURE__ */ jsxs(completeCartFetcher.Form, { id, onSubmit: handleSubmit, className, children: [
       /* @__PURE__ */ jsx(TextField, { type: "hidden", name: "cartId", value: cart2.id }),
       /* @__PURE__ */ jsx(TextField, { type: "hidden", name: "providerId", value: providerId }),
-      /* @__PURE__ */ jsx("h3", { className: "text-lg font-bold text-gray-900", children: "Billing address" }),
-      /* @__PURE__ */ jsx(Checkbox, { className: "my-4", name: "sameAsShipping", label: "Same as shipping address" }),
+      /* @__PURE__ */ jsx("h3", { className: "text-lg font-bold text-gray-900", children: t("checkout.billingAddress") }),
+      /* @__PURE__ */ jsx(Checkbox, { className: "my-4", name: "sameAsShipping", label: t("checkout.sameAsShipping") }),
       !sameAsShipping && /* @__PURE__ */ jsx(MedusaStripeAddress, { mode: "billing", address: billingAddress, setAddress: setBillingAddress }),
       /* @__PURE__ */ jsx(HiddenAddressGroup, { address: billingAddress, prefix: "billingAddress" }),
       sameAsShipping && /* @__PURE__ */ jsx("div", { className: "-mt-2 mb-4", children: /* @__PURE__ */ jsx(AddressDisplay, { address: shippingAddress.address, countryOptions }) }),
@@ -28194,22 +28293,25 @@ const CompleteCheckoutForm = ({
     /* @__PURE__ */ jsx("div", { className: "hidden lg:block", children: /* @__PURE__ */ jsx(PaymentSubmitButton, {}) })
   ] }) });
 };
-const ManualPayment = (props) => /* @__PURE__ */ jsx(
-  CompleteCheckoutForm,
-  {
-    providerId: "pp_system_default",
-    id: "TestPaymentForm",
-    submitMessage: "Complete Order",
-    className: "mt-4",
-    ...props
-  }
-);
+const ManualPayment = (props) => {
+  const { t } = useI18n();
+  return /* @__PURE__ */ jsx(
+    CompleteCheckoutForm,
+    {
+      providerId: "pp_system_default",
+      id: "TestPaymentForm",
+      submitMessage: t("checkout.completeOrder"),
+      className: "mt-4",
+      ...props
+    }
+  );
+};
 const BankTransferPayment = ({
   isActiveStep,
   paymentMethods
 }) => {
   var _a, _b, _c, _d;
-  const { t: t2 } = useTranslation();
+  const { t } = useTranslation();
   const { cart: cart2 } = useCheckout();
   const [bankAccounts, setBankAccounts] = useState([]);
   const [selectedBankAccountId, setSelectedBankAccountId] = useState("");
@@ -28270,14 +28372,14 @@ const BankTransferPayment = ({
       setError(null);
       if (!cart2) {
         throw new Error(
-          t2("checkout.bankTransfer.errorCartNotFound", {
+          t("checkout.bankTransfer.errorCartNotFound", {
             defaultValue: "Cart not found"
           })
         );
       }
       if (!selectedBankAccountId) {
         throw new Error(
-          t2("checkout.bankTransfer.errorSelectBankAccount", {
+          t("checkout.bankTransfer.errorSelectBankAccount", {
             defaultValue: "Please select a bank account"
           })
         );
@@ -28292,7 +28394,7 @@ const BankTransferPayment = ({
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(
-          errorData.message || t2("checkout.bankTransfer.errorSelectBankTransferFailed", {
+          errorData.message || t("checkout.bankTransfer.errorSelectBankTransferFailed", {
             defaultValue: "Failed to select bank transfer payment"
           })
         );
@@ -28308,7 +28410,7 @@ const BankTransferPayment = ({
       });
     } catch (err) {
       setError(
-        err.message || t2("checkout.bankTransfer.errorSelectBankTransferFailed", {
+        err.message || t("checkout.bankTransfer.errorSelectBankTransferFailed", {
           defaultValue: "Failed to select bank transfer payment"
         })
       );
@@ -28323,12 +28425,12 @@ const BankTransferPayment = ({
   return /* @__PURE__ */ jsxs("div", { className: "bank-transfer-payment space-y-4", children: [
     error && /* @__PURE__ */ jsx("div", { className: "bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded", children: error }),
     !bankInfo ? /* @__PURE__ */ jsxs("div", { className: "space-y-4", children: [
-      /* @__PURE__ */ jsx("p", { className: "text-gray-600", children: t2("checkout.bankTransfer.selectBankAccountDescription", {
+      /* @__PURE__ */ jsx("p", { className: "text-gray-600", children: t("checkout.bankTransfer.selectBankAccountDescription", {
         defaultValue: "Select a bank account and then choose Bank Transfer to pay via bank wire. You'll receive payment instructions after placing the order."
       }) }),
       bankAccounts.length > 0 ? /* @__PURE__ */ jsxs(Fragment, { children: [
         /* @__PURE__ */ jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsx("label", { htmlFor: "bank-account", className: "block text-sm font-medium text-gray-700", children: t2("checkout.bankTransfer.selectBankAccountLabel", {
+          /* @__PURE__ */ jsx("label", { htmlFor: "bank-account", className: "block text-sm font-medium text-gray-700", children: t("checkout.bankTransfer.selectBankAccountLabel", {
             defaultValue: "Select Bank Account"
           }) }),
           /* @__PURE__ */ jsx(
@@ -28352,56 +28454,56 @@ const BankTransferPayment = ({
             onClick: handleSelectBankTransfer,
             disabled: !selectedBankAccountId || isLoading,
             className: "w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed",
-            children: isLoading ? t2("checkout.processing", { defaultValue: "Processing..." }) : t2("checkout.bankTransfer.selectBankTransferButton", {
+            children: isLoading ? t("checkout.processing", { defaultValue: "Processing..." }) : t("checkout.bankTransfer.selectBankTransferButton", {
               defaultValue: "Select Bank Transfer"
             })
           }
         )
-      ] }) : /* @__PURE__ */ jsx("div", { className: "bg-yellow-50 border border-yellow-200 text-yellow-700 px-4 py-3 rounded", children: t2("checkout.bankTransfer.noBankAccounts", {
+      ] }) : /* @__PURE__ */ jsx("div", { className: "bg-yellow-50 border border-yellow-200 text-yellow-700 px-4 py-3 rounded", children: t("checkout.bankTransfer.noBankAccounts", {
         defaultValue: "No bank accounts available. Please contact support."
       }) })
     ] }) : /* @__PURE__ */ jsxs("div", { className: "space-y-6 bg-gray-50 p-6 rounded-lg", children: [
       /* @__PURE__ */ jsxs("div", { className: "space-y-4", children: [
-        /* @__PURE__ */ jsx("h3", { className: "text-lg font-semibold text-gray-800", children: t2("checkout.bankTransfer.detailsTitle", {
+        /* @__PURE__ */ jsx("h3", { className: "text-lg font-semibold text-gray-800", children: t("checkout.bankTransfer.detailsTitle", {
           defaultValue: "Bank Transfer Details"
         }) }),
         /* @__PURE__ */ jsxs("div", { className: "space-y-3 bg-white p-4 rounded border border-gray-200", children: [
           /* @__PURE__ */ jsxs("div", { className: "flex justify-between", children: [
-            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t2("checkout.bankTransfer.fieldBank", { defaultValue: "Bank:" }) }),
+            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t("checkout.bankTransfer.fieldBank", { defaultValue: "Bank:" }) }),
             /* @__PURE__ */ jsx("span", { className: "text-gray-800", children: bankInfo.bankName })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "flex justify-between", children: [
-            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t2("checkout.bankTransfer.fieldAccountHolder", {
+            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t("checkout.bankTransfer.fieldAccountHolder", {
               defaultValue: "Account Holder:"
             }) }),
             /* @__PURE__ */ jsx("span", { className: "text-gray-800", children: bankInfo.accountHolder })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "flex justify-between", children: [
-            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t2("checkout.bankTransfer.fieldAccountNumber", {
+            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t("checkout.bankTransfer.fieldAccountNumber", {
               defaultValue: "Account Number:"
             }) }),
             /* @__PURE__ */ jsx("span", { className: "text-gray-800 font-mono", children: bankInfo.accountNumber })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "flex justify-between", children: [
-            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t2("checkout.bankTransfer.fieldBankCode", {
+            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t("checkout.bankTransfer.fieldBankCode", {
               defaultValue: "Bank Code:"
             }) }),
             /* @__PURE__ */ jsx("span", { className: "text-gray-800 font-mono", children: bankInfo.bankCode })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "flex justify-between", children: [
-            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t2("checkout.bankTransfer.fieldContent", {
+            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t("checkout.bankTransfer.fieldContent", {
               defaultValue: "Content:"
             }) }),
             /* @__PURE__ */ jsx("span", { className: "text-gray-800 font-mono", children: ((_b = cart2 == null ? void 0 : cart2.shipping_address) == null ? void 0 : _b.phone) ?? ((_c = cart2 == null ? void 0 : cart2.billing_address) == null ? void 0 : _c.phone) })
           ] }),
           bankInfo.swiftCode && /* @__PURE__ */ jsxs("div", { className: "flex justify-between", children: [
-            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t2("checkout.bankTransfer.fieldSwiftCode", {
+            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t("checkout.bankTransfer.fieldSwiftCode", {
               defaultValue: "SWIFT Code:"
             }) }),
             /* @__PURE__ */ jsx("span", { className: "text-gray-800 font-mono", children: bankInfo.swiftCode })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "flex justify-between pt-2 border-t", children: [
-            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t2("checkout.bankTransfer.fieldAmountToPay", {
+            /* @__PURE__ */ jsx("span", { className: "text-gray-600 font-medium", children: t("checkout.bankTransfer.fieldAmountToPay", {
               defaultValue: "Amount to Pay:"
             }) }),
             /* @__PURE__ */ jsx("span", { className: "text-lg font-bold text-green-600", children: formatPrice((cart2 == null ? void 0 : cart2.total) || 0, {
@@ -28411,14 +28513,14 @@ const BankTransferPayment = ({
         ] })
       ] }),
       bankInfo.qrCodeUrl && /* @__PURE__ */ jsx("div", { className: "space-y-4", children: /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between", children: [
-        /* @__PURE__ */ jsx("h3", { className: "text-lg font-semibold text-gray-800", children: t2("checkout.bankTransfer.qrTitle", { defaultValue: "Payment QR Code" }) }),
+        /* @__PURE__ */ jsx("h3", { className: "text-lg font-semibold text-gray-800", children: t("checkout.bankTransfer.qrTitle", { defaultValue: "Payment QR Code" }) }),
         /* @__PURE__ */ jsx(
           "button",
           {
             type: "button",
             onClick: () => setShowQR(!showQR),
             className: "text-blue-600 hover:text-blue-800 text-sm font-medium",
-            children: showQR ? t2("checkout.bankTransfer.qrToggleHide", { defaultValue: "Hide" }) : t2("checkout.bankTransfer.qrToggleShow", { defaultValue: "Show" })
+            children: showQR ? t("checkout.bankTransfer.qrToggleHide", { defaultValue: "Hide" }) : t("checkout.bankTransfer.qrToggleShow", { defaultValue: "Show" })
           }
         )
       ] }) }),
@@ -28426,32 +28528,32 @@ const BankTransferPayment = ({
         "img",
         {
           src: QRCodeLink,
-          alt: t2("checkout.bankTransfer.qrAlt", { defaultValue: "QR Code" })
+          alt: t("checkout.bankTransfer.qrAlt", { defaultValue: "QR Code" })
         }
       ) }),
       /* @__PURE__ */ jsxs("div", { className: "bg-blue-50 border border-blue-200 p-4 rounded space-y-2", children: [
-        /* @__PURE__ */ jsx("h4", { className: "font-semibold text-blue-900", children: t2("checkout.bankTransfer.instructionsTitle", {
+        /* @__PURE__ */ jsx("h4", { className: "font-semibold text-blue-900", children: t("checkout.bankTransfer.instructionsTitle", {
           defaultValue: "Payment Instructions:"
         }) }),
         /* @__PURE__ */ jsxs("ol", { className: "list-decimal list-inside text-sm text-blue-800 space-y-1", children: [
-          /* @__PURE__ */ jsx("li", { children: t2("checkout.bankTransfer.instructions1", {
+          /* @__PURE__ */ jsx("li", { children: t("checkout.bankTransfer.instructions1", {
             defaultValue: "Log into your bank account"
           }) }),
-          /* @__PURE__ */ jsx("li", { children: t2("checkout.bankTransfer.instructions2", {
+          /* @__PURE__ */ jsx("li", { children: t("checkout.bankTransfer.instructions2", {
             defaultValue: "Create a transfer to the account details shown above"
           }) }),
-          /* @__PURE__ */ jsx("li", { children: t2("checkout.bankTransfer.instructions3", {
+          /* @__PURE__ */ jsx("li", { children: t("checkout.bankTransfer.instructions3", {
             defaultValue: "Use your Order ID as the reference/memo"
           }) }),
-          /* @__PURE__ */ jsx("li", { children: t2("checkout.bankTransfer.instructions4", {
+          /* @__PURE__ */ jsx("li", { children: t("checkout.bankTransfer.instructions4", {
             defaultValue: "Transfer the exact amount shown"
           }) }),
-          /* @__PURE__ */ jsx("li", { children: t2("checkout.bankTransfer.instructions5", {
+          /* @__PURE__ */ jsx("li", { children: t("checkout.bankTransfer.instructions5", {
             defaultValue: "The admin will verify your payment and update your order status"
           }) })
         ] })
       ] }),
-      /* @__PURE__ */ jsx("p", { className: "text-xs text-gray-500 text-center", children: t2("checkout.bankTransfer.instructionsPendingNote", {
+      /* @__PURE__ */ jsx("p", { className: "text-xs text-gray-500 text-center", children: t("checkout.bankTransfer.instructionsPendingNote", {
         defaultValue: "Your order will be marked as pending payment until verified by admin."
       }) })
     ] }),
@@ -28460,7 +28562,7 @@ const BankTransferPayment = ({
       {
         providerId: "pp_bank_transfer_bank_transfer",
         id: "BankTransferCheckoutForm",
-        submitMessage: t2("checkout.bankTransfer.completeOrderButton", {
+        submitMessage: t("checkout.bankTransfer.completeOrderButton", {
           defaultValue: "Complete Order"
         }),
         className: "mt-4",
@@ -28482,7 +28584,7 @@ const expressCheckoutClient = {
 function PaypalExpressCheckout() {
   var _a, _b, _c, _d, _e, _f, _g;
   const navigate = useNavigate();
-  const { language } = useI18n();
+  const { t } = useI18n();
   const { paymentProviders, step, cart: cart2, activePaymentSession } = useCheckout();
   if (!cart2) return null;
   const [errorState, setErrorState] = useState(null);
@@ -28523,7 +28625,7 @@ function PaypalExpressCheckout() {
       complete: false
     });
     if (updateError) {
-      setErrorState({ title: "Error updating account details", description: updateError.message });
+      setErrorState({ title: t("checkout.paypal.errorUpdatingAccount"), description: updateError.message });
       return "";
     }
     const updatedCart = updatedCartRes.cart;
@@ -28538,41 +28640,33 @@ function PaypalExpressCheckout() {
         complete: true
       });
       if (checkoutError) {
-        setErrorState({ title: "Payment failed", description: checkoutError.message });
+        setErrorState({ title: t("checkout.paypal.paymentFailed"), description: checkoutError.message });
         return;
       }
       const { order } = checkoutRes;
       if (!order) {
-        setErrorState({ title: "Payment failed", description: "Error trying to complete checkout." });
+        setErrorState({ title: t("checkout.paypal.paymentFailed"), description: t("checkout.paypal.errorCompleteCheckout") });
         return;
       }
       navigate(`/checkout/success?order_id=${order.id}`);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Error trying to submit payment.";
-      setErrorState({ title: "Payment failed", description: message });
+      const message = error instanceof Error ? error.message : t("checkout.paypal.errorSubmitPayment");
+      setErrorState({ title: t("checkout.paypal.paymentFailed"), description: message });
     }
   };
   return /* @__PURE__ */ jsxs("div", { className: clsx("App", !isActiveStep && "hidden"), children: [
     errorState ? /* @__PURE__ */ jsx(Alert, { type: "error", title: errorState.title, className: "mt-4", children: errorState.description }) : null,
-    isVndCart && /* @__PURE__ */ jsx("div", { className: "mt-4 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs sm:text-sm text-amber-900 leading-relaxed", children: language === "vi" ? /* @__PURE__ */ jsxs("p", { children: [
-      /* @__PURE__ */ jsx("strong", { children: "Lưu ý quy đổi tiền tệ:" }),
-      " Cổng thanh toán quốc tế PayPal / Thẻ tín dụng không hỗ trợ trực tiếp VNĐ nên tổng đơn hàng",
-      " ",
-      /* @__PURE__ */ jsx("strong", { children: formattedVndTotal }),
-      " sẽ được tự động quy đổi sang",
-      " ",
-      /* @__PURE__ */ jsx("strong", { children: convertedUsdValue ? `$${convertedUsdValue} USD` : "USD" }),
-      " theo tỷ giá Vietcombank khi thanh toán."
-    ] }) : /* @__PURE__ */ jsxs("p", { children: [
-      /* @__PURE__ */ jsx("strong", { children: "Currency conversion notice:" }),
-      " Because PayPal / international card checkout does not directly support VND, your order total of",
-      " ",
-      /* @__PURE__ */ jsx("strong", { children: formattedVndTotal }),
-      " is automatically converted to",
-      " ",
-      /* @__PURE__ */ jsx("strong", { children: convertedUsdValue ? `$${convertedUsdValue} USD` : "USD" }),
-      " at the current Vietcombank exchange rate."
-    ] }) }),
+    isVndCart && /* @__PURE__ */ jsx("div", { className: "mt-4 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs sm:text-sm text-amber-900 leading-relaxed", children: /* @__PURE__ */ jsx("p", { children: /* @__PURE__ */ jsx(
+      Trans,
+      {
+        i18nKey: "checkout.paypal.currencyNotice",
+        values: {
+          vndTotal: formattedVndTotal,
+          usdTotal: convertedUsdValue ? `$${convertedUsdValue} USD` : "USD"
+        },
+        components: { strong: /* @__PURE__ */ jsx("strong", {}) }
+      }
+    ) }) }),
     /* @__PURE__ */ jsx("div", { className: "py-4 relative z-0", children: /* @__PURE__ */ jsx(PayPalScriptProvider, { options: initialOptions, children: /* @__PURE__ */ jsx(
       PayPalButtons,
       {
@@ -28580,8 +28674,8 @@ function PaypalExpressCheckout() {
         createOrder: handleCreateOrder,
         onApprove: handleApprove,
         onError: (err) => {
-          const message = err instanceof Error ? err.message : "PayPal error";
-          setErrorState({ title: "Payment failed", description: message });
+          const message = err instanceof Error ? err.message : t("checkout.paypal.genericError");
+          setErrorState({ title: t("checkout.paypal.paymentFailed"), description: message });
         }
       }
     ) }) })
@@ -28590,6 +28684,7 @@ function PaypalExpressCheckout() {
 const CheckoutPayment = () => {
   useEnv();
   const { step, paymentProviders, cart: cart2 } = useCheckout();
+  const { t } = useI18n();
   const isActiveStep = step === CheckoutStep.PAYMENT;
   if (!cart2) return null;
   const hasPayPalPaymentProvider = useMemo(
@@ -28607,19 +28702,19 @@ const CheckoutPayment = () => {
   const paymentOptions = [
     {
       id: "pp_paypal_paypal",
-      label: "PayPal",
+      label: t("checkout.paymentOptions.paypal"),
       component: PaypalExpressCheckout,
       isActive: hasPayPalPaymentProvider
     },
     {
       id: "pp_bank_transfer_bank_transfer",
-      label: "Bank Transfer",
+      label: t("checkout.paymentOptions.bankTransfer"),
       component: BankTransferPayment,
       isActive: hasBankTransferPaymentProvider
     },
     {
       id: "pp_system_default",
-      label: "Cash on Delivery",
+      label: t("checkout.paymentOptions.cashOnDelivery"),
       component: ManualPayment,
       isActive: hasManualPaymentProvider
     }
@@ -28647,7 +28742,7 @@ const CheckoutPayment = () => {
 const CheckoutFlow = () => {
   const { customer } = useCustomer();
   const { goToNextStep, cart: cart2 } = useCheckout();
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   const isLoggedIn = !!(customer == null ? void 0 : customer.id);
   if (!cart2) return;
   useEffect(() => {
@@ -28656,7 +28751,7 @@ const CheckoutFlow = () => {
   }, [isLoggedIn]);
   return /* @__PURE__ */ jsx(Fragment, { children: /* @__PURE__ */ jsxs("div", { className: "lg:min-h-[calc(100vh-320px)] lg:pl-8", children: [
     isLoggedIn && /* @__PURE__ */ jsxs(Alert, { type: "info", className: "mb-8", children: [
-      t2("checkout.checkingOutAs"),
+      t("checkout.checkingOutAs"),
       " ",
       /* @__PURE__ */ jsxs("strong", { className: "font-bold", children: [
         customer.first_name,
@@ -28786,17 +28881,20 @@ const checkout__index = UNSAFE_withComponentProps(function CheckoutIndexRoute() 
     activePaymentSession,
     cart: cart2
   } = useLoaderData();
+  const {
+    t
+  } = useI18n();
   if (!cart2 || !((_a = cart2.items) == null ? void 0 : _a.length)) return /* @__PURE__ */ jsx(Empty, {
     icon: ShoppingCartIcon$1,
-    title: "No items in your cart.",
-    description: "Add items to your cart",
+    title: t("checkout.emptyCart.title"),
+    description: t("checkout.emptyCart.description"),
     action: /* @__PURE__ */ jsx(Button, {
       variant: "primary",
       as: (buttonProps) => /* @__PURE__ */ jsx(Link$1, {
         to: "/products",
         ...buttonProps
       }),
-      children: "Start shopping"
+      children: t("checkout.emptyCart.startShopping")
     })
   });
   return /* @__PURE__ */ jsx(CheckoutProvider, {
@@ -28848,7 +28946,7 @@ const loader$c = async ({
 };
 const products__index = UNSAFE_withComponentProps(function ProductsPage() {
   const {
-    t: t2
+    t
   } = useI18n();
   const {
     collectionsWithProducts,
@@ -28869,10 +28967,10 @@ const products__index = UNSAFE_withComponentProps(function ProductsPage() {
         className: "flex flex-col items-center justify-center py-20 text-center animate-fade-in w-full",
         children: [/* @__PURE__ */ jsx("h3", {
           className: "font-centuryBook italic text-3xl xl:text-5xl text-[#000] mb-4",
-          children: t2("products.stayTuned") || "Stay Tuned"
+          children: t("products.stayTuned") || "Stay Tuned"
         }), /* @__PURE__ */ jsx("p", {
           className: "font-body text-gray-500 max-w-md",
-          children: t2("products.comingDescription") || "We are crafting something magical for you. Follow us for updates!"
+          children: t("products.comingDescription") || "We are crafting something magical for you. Follow us for updates!"
         })]
       }) : /* @__PURE__ */ jsx("div", {
         className: "flex flex-col w-full items-center lg:gap-24 gap-12 collections-index animate-fade-in",
@@ -29212,21 +29310,21 @@ const route37 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.definePrope
 }, Symbol.toStringTag, { value: "Module" }));
 const cartsEmpty = UNSAFE_withComponentProps(function CartsEmpty() {
   const {
-    t: t2
+    t
   } = useI18n();
   return /* @__PURE__ */ jsxs(Container, {
     children: [/* @__PURE__ */ jsxs("div", {
       className: "contact-success-message text-center mt-8",
       children: [/* @__PURE__ */ jsx("p", {
         className: "text-[65px] xl:text-[120px] font-centuryBook italic leading-48px pl-2",
-        children: t2("success.oohh")
+        children: t("success.oohh")
       }), /* @__PURE__ */ jsx("p", {
         className: "text-[30px] xl:text-[70px] font-title font-bold leading-48px pl-2",
-        children: t2("success.uGotSomething")
+        children: t("success.uGotSomething")
       })]
     }), /* @__PURE__ */ jsx(ProductList, {
       className: "py-8 xl:!py-[100px] xl:px-9",
-      heading: t2("success.youMayAlsoLike")
+      heading: t("success.youMayAlsoLike")
     })]
   });
 });
@@ -29578,14 +29676,14 @@ const route42 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.definePrope
   meta: meta$2
 }, Symbol.toStringTag, { value: "Module" }));
 function ContactForm({ onSubmitSuccess }) {
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const contactSchema = useMemo(() => z.object({
-    name: z.string().min(2, t2("contact.validation.nameMin")),
-    email: z.string().email(t2("contact.validation.emailInvalid")),
-    message: z.string().min(10, t2("contact.validation.messageMin"))
-  }), [t2]);
+    name: z.string().min(2, t("contact.validation.nameMin")),
+    email: z.string().email(t("contact.validation.emailInvalid")),
+    message: z.string().min(10, t("contact.validation.messageMin"))
+  }), [t]);
   const {
     register,
     handleSubmit,
@@ -29607,22 +29705,22 @@ function ContactForm({ onSubmitSuccess }) {
       });
       const resJson = await res.json().catch(() => ({}));
       if (!res.ok || resJson.success === false) {
-        throw new Error(resJson.message || t2("contact.error"));
+        throw new Error(resJson.message || t("contact.error"));
       }
       reset();
       onSubmitSuccess();
     } catch (err) {
       console.error("Contact form error:", err);
-      setError(err.message || t2("contact.error"));
+      setError(err.message || t("contact.error"));
     } finally {
       setIsSubmitting(false);
     }
   };
   return /* @__PURE__ */ jsxs("section", { className: "relative xl:min-h-[1146px] overflow-hidden flex flex-col justify-center", children: [
-    /* @__PURE__ */ jsx("div", { className: "hidden xl:block w-[2000px] absolute inset-0 left-1/2 -translate-x-1/2", children: /* @__PURE__ */ jsx("img", { src: "/assets/images/contact.webp", alt: t2("contact.contactAlt"), className: "absolute top-0 left-0 w-[1700px] h-[1146px] object-cover z-0" }) }),
+    /* @__PURE__ */ jsx("div", { className: "hidden xl:block w-[2000px] absolute inset-0 left-1/2 -translate-x-1/2", children: /* @__PURE__ */ jsx("img", { src: "/assets/images/contact.webp", alt: t("contact.contactAlt"), className: "absolute top-0 left-0 w-[1700px] h-[1146px] object-cover z-0" }) }),
     /* @__PURE__ */ jsxs(Container, { children: [
       /* @__PURE__ */ jsxs("div", { className: "contact-form-container relative", children: [
-        /* @__PURE__ */ jsx("h1", { className: "text-4xl font-centuryBook italic xl:hidden leading-normal tracking-normal text-center text-primary mb-6", children: t2("contact.title") }),
+        /* @__PURE__ */ jsx("h1", { className: "text-4xl font-centuryBook italic xl:hidden leading-normal tracking-normal text-center text-primary mb-6", children: t("contact.title") }),
         /* @__PURE__ */ jsxs("form", { onSubmit: handleSubmit(onSubmit), className: "mx-auto space-y-6 z-10 relative max-w-[446px] mb-6 xl:mb-[100px] xl:ml-auto xl:mr-[170px]", children: [
           /* @__PURE__ */ jsxs("div", { children: [
             /* @__PURE__ */ jsx(
@@ -29632,7 +29730,7 @@ function ContactForm({ onSubmitSuccess }) {
                 type: "text",
                 ...register("name"),
                 className: "w-full px-3 py-2 border border-primary rounded-full focus:outline-none focus:ring-1 focus:ring-highlight focus:border-highlight placeholder:text-primary placeholder:text-sm placeholder:font-medium",
-                placeholder: t2("contact.namePlaceholder")
+                placeholder: t("contact.namePlaceholder")
               }
             ),
             errors.name && /* @__PURE__ */ jsx("p", { className: "mt-1 text-sm text-red-600", children: errors.name.message })
@@ -29645,7 +29743,7 @@ function ContactForm({ onSubmitSuccess }) {
                 type: "email",
                 ...register("email"),
                 className: "w-full px-3 py-2 border border-primary rounded-full focus:outline-none focus:ring-1 focus:ring-highlight focus:border-highlight placeholder:text-primary placeholder:text-sm placeholder:font-medium",
-                placeholder: t2("contact.emailPlaceholder")
+                placeholder: t("contact.emailPlaceholder")
               }
             ),
             errors.email && /* @__PURE__ */ jsx("p", { className: "mt-1 text-sm text-red-600", children: errors.email.message })
@@ -29658,7 +29756,7 @@ function ContactForm({ onSubmitSuccess }) {
                 rows: 5,
                 ...register("message"),
                 className: "w-full px-3 py-2 border border-primary rounded-[20px] focus:outline-none focus:ring-1 focus:ring-highlight focus:border-highlight placeholder:text-primary placeholder:text-sm placeholder:font-medium",
-                placeholder: t2("contact.messagePlaceholder")
+                placeholder: t("contact.messagePlaceholder")
               }
             ),
             errors.message && /* @__PURE__ */ jsx("p", { className: "mt-1 text-sm text-red-600", children: errors.message.message })
@@ -29701,16 +29799,16 @@ function ContactForm({ onSubmitSuccess }) {
                     ]
                   }
                 ),
-                t2("contact.sending")
-              ] }) : t2("contact.send")
+                t("contact.sending")
+              ] }) : t("contact.send")
             }
           ) })
         ] })
       ] }),
       /* @__PURE__ */ jsxs("p", { className: "mx-auto mb-6 xl:mb-0 font-title font-light text-base xl:text-[20px] leading-normal xl:leading-[30px] tracking-normal text-center text-primary xl:absolute bottom-6 xl:bottom-[150px] right-0 w-full xl:w-1/2 max-w-[720px] ml-auto xl:mr-[170px]", children: [
-        t2("contact.description"),
+        t("contact.description"),
         /* @__PURE__ */ jsx("br", {}),
-        t2("contact.ourEmail"),
+        t("contact.ourEmail"),
         " ",
         /* @__PURE__ */ jsx("a", { href: "mailto:hello.kira@aryak.vn", className: "text-primary underline", children: "hello.kira@aryak.vn" })
       ] })
@@ -29718,15 +29816,15 @@ function ContactForm({ onSubmitSuccess }) {
   ] });
 }
 function ContactSuccess() {
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   return /* @__PURE__ */ jsxs(Container, { children: [
     /* @__PURE__ */ jsxs("div", { className: "contact-success-message text-center mt-8", children: [
-      /* @__PURE__ */ jsx("p", { className: "text-[65px] xl:text-[120px] font-centuryBook italic text-64px leading-48px pl-2", children: t2("success.okay") }),
-      /* @__PURE__ */ jsx("p", { className: "text-[30px] xl:text-[70px] font-title font-bold text-64px leading-48px pl-2", children: t2("success.weGotUContact") }),
-      /* @__PURE__ */ jsx("p", { className: "text-[18px] font-title font-light xl:text-[30px] leading-30px pl-2", children: t2("success.replyingSoon") }),
-      /* @__PURE__ */ jsx("p", { className: "text-[18px] font-title font-light xl:text-[30px] leading-30px pl-2", children: t2("success.inTheMeantime") })
+      /* @__PURE__ */ jsx("p", { className: "text-[65px] xl:text-[120px] font-centuryBook italic text-64px leading-48px pl-2", children: t("success.okay") }),
+      /* @__PURE__ */ jsx("p", { className: "text-[30px] xl:text-[70px] font-title font-bold text-64px leading-48px pl-2", children: t("success.weGotUContact") }),
+      /* @__PURE__ */ jsx("p", { className: "text-[18px] font-title font-light xl:text-[30px] leading-30px pl-2", children: t("success.replyingSoon") }),
+      /* @__PURE__ */ jsx("p", { className: "text-[18px] font-title font-light xl:text-[30px] leading-30px pl-2", children: t("success.inTheMeantime") })
     ] }),
-    /* @__PURE__ */ jsx(ProductList, { className: "py-8 xl:!py-[100px] xl:px-9", heading: t2("success.youMayAlsoLike") })
+    /* @__PURE__ */ jsx(ProductList, { className: "py-8 xl:!py-[100px] xl:px-9", heading: t("success.youMayAlsoLike") })
   ] });
 }
 const contact = UNSAFE_withComponentProps(function Contact() {
@@ -30201,14 +30299,14 @@ const CollectionsSection = ({
   sliderCards,
   collectionHandles
 }) => {
-  const { t: t2 } = useI18n();
+  const { t } = useI18n();
   return /* @__PURE__ */ jsx("section", { className: "w-full overflow-hidden bg-white pb-16 pt-6 md:pt-10", children: /* @__PURE__ */ jsx(
     HalfFanSlider,
     {
       sliderCards,
       collectionHandles,
       showInfoPanel: false,
-      heading: { idle: t2("products.all") }
+      heading: { idle: t("products.all") }
     }
   ) });
 };
@@ -30235,7 +30333,7 @@ const FloatingActions = () => {
 };
 const SCROLL_DURATION_MS = 800;
 const FIRST_RUN_MS = 1400;
-const easeInOutCubic = (t2) => t2 < 0.5 ? 4 * t2 * t2 * t2 : 1 - (-2 * t2 + 2) ** 3 / 2;
+const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const scrollToTarget = (target) => {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     target.scrollIntoView();
@@ -30976,7 +31074,7 @@ const route47 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.definePrope
   __proto__: null,
   loader
 }, Symbol.toStringTag, { value: "Module" }));
-const serverManifest = { "entry": { "module": "/assets/entry.client-CYMEGAp9.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/index-5vy5BfuQ.js"], "css": [] }, "routes": { "root": { "id": "root", "parentId": void 0, "path": "", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": true, "module": "/assets/root-B90zidlb.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/index-5vy5BfuQ.js", "/assets/meta-Cq-EG4Te.js", "/assets/Button-md8eSjyC.js", "/assets/ButtonLink-DzbTtgOP.js", "/assets/IconButton-BpEVL69g.js", "/assets/animation-DfRAt-Ei.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/i18next-iGT2znT1.js", "/assets/PlusIcon-DbQrFzKa.js", "/assets/clsx-B-dksMZM.js", "/assets/Image-CzSS9C1M.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/ProductPriceRange-BB7FCKCG.js", "/assets/ProductThumbnail-DgW8ElG3.js", "/assets/useI18n-BNlFjs3b.js", "/assets/HeaderSideNav-C0_GKhM0.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/objectToFormData-CYbLOiad.js", "/assets/index-BCyHfWo0.js", "/assets/proxy-DjVw9hWE.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/Container-C6S-kEAk.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/react-w1GVGRj8.js", "/assets/images-C3o37E60.js", "/assets/coerce-hfT-ectb.js", "/assets/zod-oV8McEF0.js", "/assets/index-ZCF7Bauf.js", "/assets/debounce-ac-IC1aw.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/description-jAfERPqG.js"], "css": ["/assets/root-N_NHwo3S.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[.well-known].apple-developer-merchantid-domain-association": { "id": "routes/[.well-known].apple-developer-merchantid-domain-association", "parentId": "root", "path": ".well-known/apple-developer-merchantid-domain-association", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_.well-known_.apple-developer-merchantid-domain-association-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.remove-discount-code": { "id": "routes/api.checkout.remove-discount-code", "parentId": "root", "path": "api/checkout/remove-discount-code", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.remove-discount-code-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.shipping-methods": { "id": "routes/api.checkout.shipping-methods", "parentId": "root", "path": "api/checkout/shipping-methods", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.shipping-methods-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/collections.$collectionHandle": { "id": "routes/collections.$collectionHandle", "parentId": "root", "path": "collections/:collectionHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/collections._collectionHandle-Blmuzrr4.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductListWithPagination-VCjb7FvB.js", "/assets/HalfFanSlider-BmKNAAaw.js", "/assets/clsx-B-dksMZM.js", "/assets/pagination-with-context-EpsxavKy.js", "/assets/ProductGrid-BIdenmS9.js", "/assets/ProductListItem-DEhsOMgR.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/images-C3o37E60.js", "/assets/useI18n-BNlFjs3b.js", "/assets/ProductThumbnail-DgW8ElG3.js", "/assets/animation-DfRAt-Ei.js", "/assets/PlusIcon-DbQrFzKa.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/index-BCyHfWo0.js", "/assets/proxy-DjVw9hWE.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/createLucideIcon-DdgD3F2S.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.account-details": { "id": "routes/api.checkout.account-details", "parentId": "root", "path": "api/checkout/account-details", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.account-details-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.billing-address": { "id": "routes/api.checkout.billing-address", "parentId": "root", "path": "api/checkout/billing-address", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.billing-address-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.payment-session": { "id": "routes/api.checkout.payment-session", "parentId": "root", "path": "api/checkout/payment-session", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.payment-session-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.newsletter-subscriptions": { "id": "routes/api.newsletter-subscriptions", "parentId": "root", "path": "api/newsletter-subscriptions", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.newsletter-subscriptions-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.create": { "id": "routes/api.cart.line-items.create", "parentId": "root", "path": "api/cart/line-items/create", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.create-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.delete": { "id": "routes/api.cart.line-items.delete", "parentId": "root", "path": "api/cart/line-items/delete", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.delete-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.update": { "id": "routes/api.cart.line-items.update", "parentId": "root", "path": "api/cart/line-items/update", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.update-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.discount-code": { "id": "routes/api.checkout.discount-code", "parentId": "root", "path": "api/checkout/discount-code", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.discount-code-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.product-reviews.create": { "id": "routes/api.product-reviews.create", "parentId": "root", "path": "api/product-reviews/create", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.product-reviews.create-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/categories.$categoryHandle": { "id": "routes/categories.$categoryHandle", "parentId": "root", "path": "categories/:categoryHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/categories._categoryHandle-94ac-b3C.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductListWithPagination-VCjb7FvB.js", "/assets/clsx-B-dksMZM.js", "/assets/pagination-with-context-EpsxavKy.js", "/assets/ProductGrid-BIdenmS9.js", "/assets/ProductListItem-DEhsOMgR.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/images-C3o37E60.js", "/assets/useI18n-BNlFjs3b.js", "/assets/ProductThumbnail-DgW8ElG3.js", "/assets/animation-DfRAt-Ei.js", "/assets/PlusIcon-DbQrFzKa.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-collections.xml]": { "id": "routes/[sitemap-collections.xml]", "parentId": "root", "path": "sitemap-collections.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-collections.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.contact-info": { "id": "routes/api.checkout.contact-info", "parentId": "root", "path": "api/checkout/contact-info", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.contact-info-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/orders_.$orderId.reviews": { "id": "routes/orders_.$orderId.reviews", "parentId": "root", "path": "orders/:orderId/reviews", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/orders_._orderId.reviews-BCM538Yp.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Button-md8eSjyC.js", "/assets/ButtonLink-DzbTtgOP.js", "/assets/Container-C6S-kEAk.js", "/assets/Image-CzSS9C1M.js", "/assets/clsx-B-dksMZM.js", "/assets/FormError-CtRGlTe9.js", "/assets/zod-oV8McEF0.js", "/assets/index-ZCF7Bauf.js", "/assets/SubmitButton-Dxl5E_Z3.js", "/assets/LightboxGallery-Bo8sLdFn.js", "/assets/IconButton-BpEVL69g.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/images-C3o37E60.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/index-5vy5BfuQ.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/debounce-ac-IC1aw.js"], "css": ["/assets/LightboxGallery-CmTMRrEE.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/products.$productHandle": { "id": "routes/products.$productHandle", "parentId": "root", "path": "products/:productHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/products._productHandle-CIzs25IR.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ProductList-DLDnpJXa.js", "/assets/Button-md8eSjyC.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js", "/assets/SubmitButton-Dxl5E_Z3.js", "/assets/coerce-hfT-ectb.js", "/assets/Image-CzSS9C1M.js", "/assets/LightboxGallery-Bo8sLdFn.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ProductThumbnail-DgW8ElG3.js", "/assets/tabs-BobOigMd.js", "/assets/ChevronLeftIcon-yll_4VUp.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/description-jAfERPqG.js", "/assets/index-5vy5BfuQ.js", "/assets/PlusIcon-DbQrFzKa.js", "/assets/index-ZCF7Bauf.js", "/assets/ProductPriceRange-BB7FCKCG.js", "/assets/pagination-with-context-EpsxavKy.js", "/assets/animation-DfRAt-Ei.js", "/assets/ProductListItem-DEhsOMgR.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/zod-oV8McEF0.js", "/assets/useI18n-BNlFjs3b.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/images-C3o37E60.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/IconButton-BpEVL69g.js", "/assets/debounce-ac-IC1aw.js", "/assets/meta-Cq-EG4Te.js"], "css": ["/assets/LightboxGallery-CmTMRrEE.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-products.xml]": { "id": "routes/[sitemap-products.xml]", "parentId": "root", "path": "sitemap-products.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-products.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.complete": { "id": "routes/api.checkout.complete", "parentId": "root", "path": "api/checkout/complete", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.complete-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.express": { "id": "routes/api.checkout.express", "parentId": "root", "path": "api/checkout/express", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.express-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-pages.xml]": { "id": "routes/[sitemap-pages.xml]", "parentId": "root", "path": "sitemap-pages.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-pages.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.products.search": { "id": "routes/api.products.search", "parentId": "root", "path": "api/products/search", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.products.search-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/collections._index": { "id": "routes/collections._index", "parentId": "root", "path": "collections", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/collections._index-CDfRkSA1.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductGrid-BIdenmS9.js", "/assets/useI18n-BNlFjs3b.js", "/assets/clsx-B-dksMZM.js", "/assets/ProductListItem-DEhsOMgR.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/images-C3o37E60.js", "/assets/ProductThumbnail-DgW8ElG3.js", "/assets/animation-DfRAt-Ei.js", "/assets/PlusIcon-DbQrFzKa.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.bank-accounts": { "id": "routes/api.bank-accounts", "parentId": "root", "path": "api/bank-accounts", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.bank-accounts-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/blogs.$slugHandle": { "id": "routes/blogs.$slugHandle", "parentId": "root", "path": "blogs/:slugHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/blogs._slugHandle-Dq-4KMb9.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/checkout.success": { "id": "routes/checkout.success", "parentId": "root", "path": "checkout/success", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/checkout.success-x6ICdY_c.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ProductList-DLDnpJXa.js", "/assets/useI18n-BNlFjs3b.js", "/assets/Container-C6S-kEAk.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/clsx-B-dksMZM.js", "/assets/IconButton-BpEVL69g.js", "/assets/Button-md8eSjyC.js", "/assets/debounce-ac-IC1aw.js", "/assets/images-C3o37E60.js", "/assets/ProductListItem-DEhsOMgR.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/ProductThumbnail-DgW8ElG3.js", "/assets/animation-DfRAt-Ei.js", "/assets/PlusIcon-DbQrFzKa.js", "/assets/Image-CzSS9C1M.js", "/assets/tabs-BobOigMd.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.health.live": { "id": "routes/api.health.live", "parentId": "root", "path": "api/health/live", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.health.live-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/checkout._index": { "id": "routes/checkout._index", "parentId": "root", "path": "checkout", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/checkout._index-CKi3cbtv.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/FormError-CtRGlTe9.js", "/assets/useI18n-BNlFjs3b.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/Button-md8eSjyC.js", "/assets/clsx-B-dksMZM.js", "/assets/objectToFormData-CYbLOiad.js", "/assets/i18next-iGT2znT1.js", "/assets/zod-oV8McEF0.js", "/assets/index-ZCF7Bauf.js", "/assets/SubmitButton-Dxl5E_Z3.js", "/assets/index-5vy5BfuQ.js", "/assets/PlusIcon-DbQrFzKa.js", "/assets/Image-CzSS9C1M.js", "/assets/ButtonLink-DzbTtgOP.js", "/assets/tabs-BobOigMd.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/images-C3o37E60.js", "/assets/coerce-hfT-ectb.js", "/assets/debounce-ac-IC1aw.js", "/assets/use-is-mounted-B1cmrlfR.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/products._index": { "id": "routes/products._index", "parentId": "root", "path": "products", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/products._index-U6u-eTBy.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/useI18n-BNlFjs3b.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductGrid-BIdenmS9.js", "/assets/HalfFanSlider-BmKNAAaw.js", "/assets/clsx-B-dksMZM.js", "/assets/ProductListItem-DEhsOMgR.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/images-C3o37E60.js", "/assets/ProductThumbnail-DgW8ElG3.js", "/assets/animation-DfRAt-Ei.js", "/assets/PlusIcon-DbQrFzKa.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/index-BCyHfWo0.js", "/assets/proxy-DjVw9hWE.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/createLucideIcon-DdgD3F2S.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[favicon.ico]": { "id": "routes/[favicon.ico]", "parentId": "root", "path": "favicon.ico", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_favicon.ico_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap.xml]": { "id": "routes/[sitemap.xml]", "parentId": "root", "path": "sitemap.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.locations": { "id": "routes/api.locations", "parentId": "root", "path": "api/locations", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.locations-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.page-data": { "id": "routes/api.page-data", "parentId": "root", "path": "api/page-data", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.page-data-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[robots.txt]": { "id": "routes/[robots.txt]", "parentId": "root", "path": "robots.txt", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_robots.txt_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/blogs._index": { "id": "routes/blogs._index", "parentId": "root", "path": "blogs", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/blogs._index-Cee57FHW.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.contact": { "id": "routes/api.contact", "parentId": "root", "path": "api/contact", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.contact-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/carts-empty": { "id": "routes/carts-empty", "parentId": "root", "path": "carts-empty", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/carts-empty-CD6J7fCm.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ProductList-DLDnpJXa.js", "/assets/useI18n-BNlFjs3b.js", "/assets/Container-C6S-kEAk.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/clsx-B-dksMZM.js", "/assets/IconButton-BpEVL69g.js", "/assets/Button-md8eSjyC.js", "/assets/debounce-ac-IC1aw.js", "/assets/images-C3o37E60.js", "/assets/ProductListItem-DEhsOMgR.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/ProductThumbnail-DgW8ElG3.js", "/assets/animation-DfRAt-Ei.js", "/assets/PlusIcon-DbQrFzKa.js", "/assets/Image-CzSS9C1M.js", "/assets/tabs-BobOigMd.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/pages.$slug": { "id": "routes/pages.$slug", "parentId": "root", "path": "pages/:slug", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/pages._slug-Dau-hT-C.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.popups": { "id": "routes/api.popups", "parentId": "root", "path": "api/popups", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.popups-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.region": { "id": "routes/api.region", "parentId": "root", "path": "api/region", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.region-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/about-us": { "id": "routes/about-us", "parentId": "root", "path": "about-us", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/about-us-I9-iNrhz.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/Button-md8eSjyC.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/clsx-B-dksMZM.js", "/assets/page-DK2knA59.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/contact": { "id": "routes/contact", "parentId": "root", "path": "contact", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/contact-D6uX-ybP.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/zod-oV8McEF0.js", "/assets/Container-C6S-kEAk.js", "/assets/useI18n-BNlFjs3b.js", "/assets/ProductList-DLDnpJXa.js", "/assets/clsx-B-dksMZM.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/IconButton-BpEVL69g.js", "/assets/Button-md8eSjyC.js", "/assets/debounce-ac-IC1aw.js", "/assets/images-C3o37E60.js", "/assets/ProductListItem-DEhsOMgR.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/ProductThumbnail-DgW8ElG3.js", "/assets/animation-DfRAt-Ei.js", "/assets/PlusIcon-DbQrFzKa.js", "/assets/Image-CzSS9C1M.js", "/assets/tabs-BobOigMd.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/stories": { "id": "routes/stories", "parentId": "root", "path": "stories", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/stories-DCsOiiIX.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/clsx-B-dksMZM.js", "/assets/react-w1GVGRj8.js", "/assets/useI18n-BNlFjs3b.js", "/assets/ChevronLeftIcon-yll_4VUp.js", "/assets/proxy-DjVw9hWE.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/_index": { "id": "routes/_index", "parentId": "root", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/_index-yQkwI8HA.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/react-w1GVGRj8.js", "/assets/HalfFanSlider-BmKNAAaw.js", "/assets/useI18n-BNlFjs3b.js", "/assets/HeaderSideNav-C0_GKhM0.js", "/assets/animation-DfRAt-Ei.js", "/assets/clsx-B-dksMZM.js", "/assets/useRegion-CRbtIQ3B.js", "/assets/objectToFormData-CYbLOiad.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/page-DK2knA59.js", "/assets/proxy-DjVw9hWE.js", "/assets/index-BCyHfWo0.js", "/assets/images-C3o37E60.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/index-5vy5BfuQ.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/description-jAfERPqG.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/store": { "id": "routes/store", "parentId": "root", "path": "store", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/store-CCWat53u.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/page-DK2knA59.js", "/assets/clsx-B-dksMZM.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/$": { "id": "routes/$", "parentId": "root", "path": "*", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 } }, "url": "/assets/manifest-5b160546.js", "version": "5b160546", "sri": void 0 };
+const serverManifest = { "entry": { "module": "/assets/entry.client-CYMEGAp9.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/index-5vy5BfuQ.js"], "css": [] }, "routes": { "root": { "id": "root", "parentId": void 0, "path": "", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": true, "module": "/assets/root-IvAyRrBk.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/index-5vy5BfuQ.js", "/assets/meta-Cq-EG4Te.js", "/assets/Button-md8eSjyC.js", "/assets/ButtonLink-DzbTtgOP.js", "/assets/IconButton-BpEVL69g.js", "/assets/animation-M0B_LTcP.js", "/assets/useRegion-CaWjgLaV.js", "/assets/chevron-down-Bfu13r_H.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/clsx-B-dksMZM.js", "/assets/Image-CzSS9C1M.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/ProductPriceRange-CjWA0wJA.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/useI18n-CpJx8B7B.js", "/assets/HeaderSideNav-xIm1A01A.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/objectToFormData-CipFs2Wj.js", "/assets/index-SPYP9JZe.js", "/assets/proxy-DjVw9hWE.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/Container-C6S-kEAk.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/react-w1GVGRj8.js", "/assets/images-C3o37E60.js", "/assets/coerce-CB2Ga8Sn.js", "/assets/zod-oV8McEF0.js", "/assets/index-ZCF7Bauf.js", "/assets/debounce-ac-IC1aw.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/description-jAfERPqG.js"], "css": ["/assets/root-N_NHwo3S.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[.well-known].apple-developer-merchantid-domain-association": { "id": "routes/[.well-known].apple-developer-merchantid-domain-association", "parentId": "root", "path": ".well-known/apple-developer-merchantid-domain-association", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_.well-known_.apple-developer-merchantid-domain-association-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.remove-discount-code": { "id": "routes/api.checkout.remove-discount-code", "parentId": "root", "path": "api/checkout/remove-discount-code", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.remove-discount-code-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.shipping-methods": { "id": "routes/api.checkout.shipping-methods", "parentId": "root", "path": "api/checkout/shipping-methods", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.shipping-methods-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/collections.$collectionHandle": { "id": "routes/collections.$collectionHandle", "parentId": "root", "path": "collections/:collectionHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/collections._collectionHandle-DGJvnXRl.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductListWithPagination-DA4LyTm2.js", "/assets/HalfFanSlider-mrSkcW0q.js", "/assets/clsx-B-dksMZM.js", "/assets/pagination-with-context-EpsxavKy.js", "/assets/ProductGrid-YkyJiCor.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/images-C3o37E60.js", "/assets/useI18n-CpJx8B7B.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/index-SPYP9JZe.js", "/assets/proxy-DjVw9hWE.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/createLucideIcon-DdgD3F2S.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.account-details": { "id": "routes/api.checkout.account-details", "parentId": "root", "path": "api/checkout/account-details", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.account-details-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.billing-address": { "id": "routes/api.checkout.billing-address", "parentId": "root", "path": "api/checkout/billing-address", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.billing-address-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.payment-session": { "id": "routes/api.checkout.payment-session", "parentId": "root", "path": "api/checkout/payment-session", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.payment-session-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.newsletter-subscriptions": { "id": "routes/api.newsletter-subscriptions", "parentId": "root", "path": "api/newsletter-subscriptions", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.newsletter-subscriptions-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.create": { "id": "routes/api.cart.line-items.create", "parentId": "root", "path": "api/cart/line-items/create", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.create-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.delete": { "id": "routes/api.cart.line-items.delete", "parentId": "root", "path": "api/cart/line-items/delete", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.delete-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.cart.line-items.update": { "id": "routes/api.cart.line-items.update", "parentId": "root", "path": "api/cart/line-items/update", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.cart.line-items.update-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.discount-code": { "id": "routes/api.checkout.discount-code", "parentId": "root", "path": "api/checkout/discount-code", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.discount-code-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.product-reviews.create": { "id": "routes/api.product-reviews.create", "parentId": "root", "path": "api/product-reviews/create", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.product-reviews.create-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/categories.$categoryHandle": { "id": "routes/categories.$categoryHandle", "parentId": "root", "path": "categories/:categoryHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/categories._categoryHandle-EolgwRPp.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductListWithPagination-DA4LyTm2.js", "/assets/clsx-B-dksMZM.js", "/assets/pagination-with-context-EpsxavKy.js", "/assets/ProductGrid-YkyJiCor.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/images-C3o37E60.js", "/assets/useI18n-CpJx8B7B.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-collections.xml]": { "id": "routes/[sitemap-collections.xml]", "parentId": "root", "path": "sitemap-collections.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-collections.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.contact-info": { "id": "routes/api.checkout.contact-info", "parentId": "root", "path": "api/checkout/contact-info", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.contact-info-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/orders_.$orderId.reviews": { "id": "routes/orders_.$orderId.reviews", "parentId": "root", "path": "orders/:orderId/reviews", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/orders_._orderId.reviews-B2nQZQ4_.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ButtonLink-DzbTtgOP.js", "/assets/Container-C6S-kEAk.js", "/assets/Image-CzSS9C1M.js", "/assets/clsx-B-dksMZM.js", "/assets/FormError-CtRGlTe9.js", "/assets/Button-md8eSjyC.js", "/assets/zod-oV8McEF0.js", "/assets/index-ZCF7Bauf.js", "/assets/SubmitButton-Dxl5E_Z3.js", "/assets/LightboxGallery-Bo8sLdFn.js", "/assets/IconButton-BpEVL69g.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/images-C3o37E60.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/index-5vy5BfuQ.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/debounce-ac-IC1aw.js"], "css": ["/assets/LightboxGallery-CmTMRrEE.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/products.$productHandle": { "id": "routes/products.$productHandle", "parentId": "root", "path": "products/:productHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/products._productHandle-BHk89oj0.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ProductList-CKUI26g3.js", "/assets/Button-md8eSjyC.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js", "/assets/SubmitButton-Dxl5E_Z3.js", "/assets/coerce-CB2Ga8Sn.js", "/assets/Image-CzSS9C1M.js", "/assets/LightboxGallery-Bo8sLdFn.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/tabs-BobOigMd.js", "/assets/ChevronLeftIcon-yll_4VUp.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/description-jAfERPqG.js", "/assets/index-5vy5BfuQ.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/index-ZCF7Bauf.js", "/assets/ProductPriceRange-CjWA0wJA.js", "/assets/pagination-with-context-EpsxavKy.js", "/assets/animation-M0B_LTcP.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/zod-oV8McEF0.js", "/assets/useI18n-CpJx8B7B.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/images-C3o37E60.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/IconButton-BpEVL69g.js", "/assets/debounce-ac-IC1aw.js", "/assets/meta-Cq-EG4Te.js"], "css": ["/assets/LightboxGallery-CmTMRrEE.css"], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-products.xml]": { "id": "routes/[sitemap-products.xml]", "parentId": "root", "path": "sitemap-products.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-products.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.complete": { "id": "routes/api.checkout.complete", "parentId": "root", "path": "api/checkout/complete", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.complete-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.checkout.express": { "id": "routes/api.checkout.express", "parentId": "root", "path": "api/checkout/express", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.checkout.express-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap-pages.xml]": { "id": "routes/[sitemap-pages.xml]", "parentId": "root", "path": "sitemap-pages.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap-pages.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.products.search": { "id": "routes/api.products.search", "parentId": "root", "path": "api/products/search", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.products.search-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/collections._index": { "id": "routes/collections._index", "parentId": "root", "path": "collections", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/collections._index-Cm9fXo_W.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductGrid-YkyJiCor.js", "/assets/useI18n-CpJx8B7B.js", "/assets/clsx-B-dksMZM.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/images-C3o37E60.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.bank-accounts": { "id": "routes/api.bank-accounts", "parentId": "root", "path": "api/bank-accounts", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.bank-accounts-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/blogs.$slugHandle": { "id": "routes/blogs.$slugHandle", "parentId": "root", "path": "blogs/:slugHandle", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/blogs._slugHandle-Dq-4KMb9.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/checkout.success": { "id": "routes/checkout.success", "parentId": "root", "path": "checkout/success", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/checkout.success-3EIjyJEU.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ProductList-CKUI26g3.js", "/assets/useI18n-CpJx8B7B.js", "/assets/Container-C6S-kEAk.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/clsx-B-dksMZM.js", "/assets/IconButton-BpEVL69g.js", "/assets/Button-md8eSjyC.js", "/assets/debounce-ac-IC1aw.js", "/assets/images-C3o37E60.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/tabs-BobOigMd.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.health.live": { "id": "routes/api.health.live", "parentId": "root", "path": "api/health/live", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.health.live-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/checkout._index": { "id": "routes/checkout._index", "parentId": "root", "path": "checkout", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/checkout._index-CODXU4VU.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/useI18n-CpJx8B7B.js", "/assets/FormError-CtRGlTe9.js", "/assets/useRegion-CaWjgLaV.js", "/assets/Button-md8eSjyC.js", "/assets/clsx-B-dksMZM.js", "/assets/objectToFormData-CipFs2Wj.js", "/assets/zod-oV8McEF0.js", "/assets/index-ZCF7Bauf.js", "/assets/SubmitButton-Dxl5E_Z3.js", "/assets/index-5vy5BfuQ.js", "/assets/chevron-down-Bfu13r_H.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/ButtonLink-DzbTtgOP.js", "/assets/tabs-BobOigMd.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/images-C3o37E60.js", "/assets/coerce-CB2Ga8Sn.js", "/assets/debounce-ac-IC1aw.js", "/assets/use-is-mounted-B1cmrlfR.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/products._index": { "id": "routes/products._index", "parentId": "root", "path": "products", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/products._index-Bvyv460K.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/useI18n-CpJx8B7B.js", "/assets/Container-C6S-kEAk.js", "/assets/ProductGrid-YkyJiCor.js", "/assets/HalfFanSlider-mrSkcW0q.js", "/assets/clsx-B-dksMZM.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/images-C3o37E60.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/index-SPYP9JZe.js", "/assets/proxy-DjVw9hWE.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/createLucideIcon-DdgD3F2S.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[favicon.ico]": { "id": "routes/[favicon.ico]", "parentId": "root", "path": "favicon.ico", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_favicon.ico_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[sitemap.xml]": { "id": "routes/[sitemap.xml]", "parentId": "root", "path": "sitemap.xml", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_sitemap.xml_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.locations": { "id": "routes/api.locations", "parentId": "root", "path": "api/locations", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.locations-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.page-data": { "id": "routes/api.page-data", "parentId": "root", "path": "api/page-data", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.page-data-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/[robots.txt]": { "id": "routes/[robots.txt]", "parentId": "root", "path": "robots.txt", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_robots.txt_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/blogs._index": { "id": "routes/blogs._index", "parentId": "root", "path": "blogs", "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/blogs._index-Cee57FHW.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.contact": { "id": "routes/api.contact", "parentId": "root", "path": "api/contact", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.contact-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/carts-empty": { "id": "routes/carts-empty", "parentId": "root", "path": "carts-empty", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/carts-empty-BQ6JswZ7.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/ProductList-CKUI26g3.js", "/assets/useI18n-CpJx8B7B.js", "/assets/Container-C6S-kEAk.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/clsx-B-dksMZM.js", "/assets/IconButton-BpEVL69g.js", "/assets/Button-md8eSjyC.js", "/assets/debounce-ac-IC1aw.js", "/assets/images-C3o37E60.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/tabs-BobOigMd.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/pages.$slug": { "id": "routes/pages.$slug", "parentId": "root", "path": "pages/:slug", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/pages._slug-Dau-hT-C.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/clsx-B-dksMZM.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.popups": { "id": "routes/api.popups", "parentId": "root", "path": "api/popups", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.popups-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/api.region": { "id": "routes/api.region", "parentId": "root", "path": "api/region", "index": void 0, "caseSensitive": void 0, "hasAction": true, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/api.region-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/about-us": { "id": "routes/about-us", "parentId": "root", "path": "about-us", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/about-us-I9-iNrhz.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/Button-md8eSjyC.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/clsx-B-dksMZM.js", "/assets/page-DK2knA59.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/contact": { "id": "routes/contact", "parentId": "root", "path": "contact", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/contact-DqyF8Swd.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/zod-oV8McEF0.js", "/assets/Container-C6S-kEAk.js", "/assets/useI18n-CpJx8B7B.js", "/assets/ProductList-CKUI26g3.js", "/assets/clsx-B-dksMZM.js", "/assets/useScrollArrows-C62PWsz9.js", "/assets/ArrowRightIcon-CTjVDjWN.js", "/assets/IconButton-BpEVL69g.js", "/assets/Button-md8eSjyC.js", "/assets/debounce-ac-IC1aw.js", "/assets/images-C3o37E60.js", "/assets/ProductListItem-CsD8GoWb.js", "/assets/useRegion-CaWjgLaV.js", "/assets/ProductThumbnail-dCy3zzSv.js", "/assets/animation-M0B_LTcP.js", "/assets/PlusIcon-CnG-FxBu.js", "/assets/Image-CzSS9C1M.js", "/assets/tabs-BobOigMd.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/buildSearchParamsFromObject-CBTBPTA3.js", "/assets/useIsMobile-BtMYItEY.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/stories": { "id": "routes/stories", "parentId": "root", "path": "stories", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": false, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/stories-DQHZmOTX.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/clsx-B-dksMZM.js", "/assets/react-w1GVGRj8.js", "/assets/useI18n-CpJx8B7B.js", "/assets/ChevronLeftIcon-yll_4VUp.js", "/assets/proxy-DjVw9hWE.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/_index": { "id": "routes/_index", "parentId": "root", "path": void 0, "index": true, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/_index-DdXC20su.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/react-w1GVGRj8.js", "/assets/HalfFanSlider-mrSkcW0q.js", "/assets/useI18n-CpJx8B7B.js", "/assets/HeaderSideNav-xIm1A01A.js", "/assets/animation-M0B_LTcP.js", "/assets/clsx-B-dksMZM.js", "/assets/useRegion-CaWjgLaV.js", "/assets/objectToFormData-CipFs2Wj.js", "/assets/useIsMobile-BtMYItEY.js", "/assets/page-DK2knA59.js", "/assets/proxy-DjVw9hWE.js", "/assets/index-SPYP9JZe.js", "/assets/images-C3o37E60.js", "/assets/createLucideIcon-DdgD3F2S.js", "/assets/index-5vy5BfuQ.js", "/assets/URLAwareNavLink-BKp1lAao.js", "/assets/use-is-mounted-B1cmrlfR.js", "/assets/description-jAfERPqG.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/store": { "id": "routes/store", "parentId": "root", "path": "store", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": true, "hasErrorBoundary": false, "module": "/assets/store-CCWat53u.js", "imports": ["/assets/chunk-62JRHF6Z-VVcf33bZ.js", "/assets/Container-C6S-kEAk.js", "/assets/page-DK2knA59.js", "/assets/clsx-B-dksMZM.js", "/assets/meta-Cq-EG4Te.js"], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 }, "routes/$": { "id": "routes/$", "parentId": "root", "path": "*", "index": void 0, "caseSensitive": void 0, "hasAction": false, "hasLoader": true, "hasClientAction": false, "hasClientLoader": false, "hasClientMiddleware": false, "hasDefaultExport": false, "hasErrorBoundary": false, "module": "/assets/_-l0sNRNKZ.js", "imports": [], "css": [], "clientActionModule": void 0, "clientLoaderModule": void 0, "clientMiddlewareModule": void 0, "hydrateFallbackModule": void 0 } }, "url": "/assets/manifest-86fcd94f.js", "version": "86fcd94f", "sri": void 0 };
 const assetsBuildDirectory = "build/client";
 const basename = "/";
 const future = { "unstable_optimizeDeps": false, "v8_passThroughRequests": false, "v8_trailingSlashAwareDataRequests": false, "unstable_previewServerPrerendering": false, "v8_middleware": false, "v8_splitRouteModules": false, "v8_viteEnvironmentApi": false };

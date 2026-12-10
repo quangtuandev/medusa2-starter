@@ -1,3 +1,4 @@
+import { useI18n } from '@app/hooks/useI18n';
 import { Button } from '@app/components/common/buttons/Button';
 import { useCheckout } from '@app/hooks/useCheckout';
 import { useEnv } from '@app/hooks/useEnv';
@@ -14,6 +15,7 @@ import PaypalExpressCheckout from './StripePayment/PaypalExpressCheckout';
 export const CheckoutPayment: FC = () => {
   const { env } = useEnv();
   const { step, paymentProviders, cart } = useCheckout();
+  const { t } = useI18n();
   const isActiveStep = step === CheckoutStep.PAYMENT;
   if (!cart) return null;
 
@@ -35,19 +37,19 @@ export const CheckoutPayment: FC = () => {
   const paymentOptions = [
     {
       id: 'pp_paypal_paypal',
-      label: 'PayPal',
+      label: t('checkout.paymentOptions.paypal'),
       component: PaypalExpressCheckout,
       isActive: hasPayPalPaymentProvider,
     },
     {
       id: 'pp_bank_transfer_bank_transfer',
-      label: 'Bank Transfer',
+      label: t('checkout.paymentOptions.bankTransfer'),
       component: BankTransferPayment,
       isActive: hasBankTransferPaymentProvider,
     },
     {
       id: 'pp_system_default',
-      label: 'Cash on Delivery',
+      label: t('checkout.paymentOptions.cashOnDelivery'),
       component: ManualPayment,
       isActive: hasManualPaymentProvider,
     },

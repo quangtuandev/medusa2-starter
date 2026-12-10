@@ -7,13 +7,14 @@ import { formatPrice } from "@libs/util/prices";
 import { StoreCart } from "@medusajs/types";
 import { PayPalButtons, PayPalScriptProvider, ReactPayPalScriptOptions } from "@paypal/react-paypal-js";
 import { useEffect, useMemo, useState } from "react";
+import { Trans } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import { CheckoutStep } from "@app/providers/checkout-provider";
 import clsx from "clsx";
 export default function PaypalExpressCheckout() {
   const navigate = useNavigate();
-  const { language } = useI18n();
+  const { t } = useI18n();
   const { paymentProviders, step, cart, activePaymentSession } = useCheckout();
   if (!cart) return null;
   const [errorState, setErrorState] = useState<{ title: string; description: string } | null>(null);
@@ -60,7 +61,7 @@ export default function PaypalExpressCheckout() {
       complete: false,
     });
     if (updateError) {
-      setErrorState({ title: "Error updating account details", description: updateError.message });
+      setErrorState({ title: t('checkout.paypal.errorUpdatingAccount'), description: updateError.message });
       return '';
     }
     const updatedCart = updatedCartRes.cart;
@@ -77,20 +78,20 @@ export default function PaypalExpressCheckout() {
       });
 
       if (checkoutError) {
-        setErrorState({ title: "Payment failed", description: checkoutError.message });
+        setErrorState({ title: t('checkout.paypal.paymentFailed'), description: checkoutError.message });
         return;
       }
 
       const { order } = checkoutRes;
       if (!order) {
-        setErrorState({ title: "Payment failed", description: "Error trying to complete checkout." });
+        setErrorState({ title: t('checkout.paypal.paymentFailed'), description: t('checkout.paypal.errorCompleteCheckout') });
         return;
       }
 
       navigate(`/checkout/success?order_id=${order.id}`);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Error trying to submit payment.";
-      setErrorState({ title: "Payment failed", description: message });
+      const message = error instanceof Error ? error.message : t('checkout.paypal.errorSubmitPayment');
+      setErrorState({ title: t('checkout.paypal.paymentFailed'), description: message });
     }
   };
 
@@ -103,19 +104,16 @@ export default function PaypalExpressCheckout() {
       ) : null}
       {isVndCart && (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs sm:text-sm text-amber-900 leading-relaxed">
-          {language === "vi" ? (
-            <p>
-              <strong>Lưu ý quy đổi tiền tệ:</strong> Cổng thanh toán quốc tế PayPal / Thẻ tín dụng không hỗ trợ trực tiếp VNĐ nên tổng đơn hàng{" "}
-              <strong>{formattedVndTotal}</strong> sẽ được tự động quy đổi sang{" "}
-              <strong>{convertedUsdValue ? `$${convertedUsdValue} USD` : "USD"}</strong> theo tỷ giá Vietcombank khi thanh toán.
-            </p>
-          ) : (
-            <p>
-              <strong>Currency conversion notice:</strong> Because PayPal / international card checkout does not directly support VND, your order total of{" "}
-              <strong>{formattedVndTotal}</strong> is automatically converted to{" "}
-              <strong>{convertedUsdValue ? `$${convertedUsdValue} USD` : "USD"}</strong> at the current Vietcombank exchange rate.
-            </p>
-          )}
+          <p>
+            <Trans
+              i18nKey="checkout.paypal.currencyNotice"
+              values={{
+                vndTotal: formattedVndTotal,
+                usdTotal: convertedUsdValue ? `$${convertedUsdValue} USD` : "USD",
+              }}
+              components={{ strong: <strong /> }}
+            />
+          </p>
         </div>
       )}
       <div className="py-4 relative z-0">
@@ -125,8 +123,8 @@ export default function PaypalExpressCheckout() {
             createOrder={handleCreateOrder}
             onApprove={handleApprove}
             onError={(err) => {
-              const message = err instanceof Error ? err.message : "PayPal error";
-              setErrorState({ title: "Payment failed", description: message });
+              const message = err instanceof Error ? err.message : t('checkout.paypal.genericError');
+              setErrorState({ title: t('checkout.paypal.paymentFailed'), description: message });
             }}
           />
         </PayPalScriptProvider>
