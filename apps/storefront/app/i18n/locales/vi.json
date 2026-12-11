@@ -79,7 +79,15 @@
     "followUs": "Theo dõi chúng tôi",
     "newsletter": "Đăng ký nhận bản tin",
     "newsletterDescription": "Nhận thông tin cập nhật mới nhất về sản phẩm và khuyến mãi",
-    "allRightsReserved": "Bảo lưu mọi quyền"
+    "allRightsReserved": "Bảo lưu mọi quyền",
+    "companyInfo": {
+      "name": "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ VÀ PHÁT TRIỂN ARYAK",
+      "addressLabel": "Địa chỉ",
+      "address": "Số 34, Đường N1 Senturia Vườn Lài, Khu phố 4, Phường An Phú Đông, TP. Hồ Chí Minh",
+      "businessRegistration": "ĐKKD số 0318520272 cấp ngày 19/06/2024 tại Phòng ĐKKD Sở Tài Chính TP Hồ Chí Minh",
+      "legalRepresentativeLabel": "Người đại diện theo pháp luật",
+      "emailLabel": "Email"
+    }
   },
   "product": {
     "details": "Chi tiết sản phẩm",

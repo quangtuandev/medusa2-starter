@@ -79,7 +79,15 @@
     "followUs": "Follow Us",
     "newsletter": "Subscribe to our newsletter",
     "newsletterDescription": "Get the latest updates on new products and upcoming sales",
-    "allRightsReserved": "All rights reserved"
+    "allRightsReserved": "All rights reserved",
+    "companyInfo": {
+      "name": "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ VÀ PHÁT TRIỂN ARYAK",
+      "addressLabel": "Address",
+      "address": "No. 34, N1 Street, Senturia Vuon Lai, Quarter 4, An Phu Dong Ward, Ho Chi Minh City",
+      "businessRegistration": "Business Registration No. 0318520272, issued on 19/06/2024 by the Business Registration Office – Department of Finance of Ho Chi Minh City",
+      "legalRepresentativeLabel": "Legal representative",
+      "emailLabel": "Email"
+    }
   },
   "product": {
     "details": "Product Details",
